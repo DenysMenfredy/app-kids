@@ -110,7 +110,27 @@ fun firebaseConfigCheck(taskName: String, releaseBuild: Boolean) =
 
 val verifyDebugFirebase = firebaseConfigCheck("verifyDebugFirebase", false)
 val verifyReleaseFirebase = firebaseConfigCheck("verifyReleaseFirebase", true)
-tasks.named("preBuild") { dependsOn(verifyDebugFirebase) }
+
+// Single source of truth: pubspec.yaml `version: X.Y.Z+N` must match the
+// versionName/versionCode Flutter passes to Gradle for every build type.
+val flutterVersionNameForCheck = flutter.versionName
+val flutterVersionCodeForCheck = flutter.versionCode
+val verifyBuildVersion = tasks.register<Exec>("verifyBuildVersion") {
+    workingDir(rootProject.projectDir.parentFile)
+    doFirst {
+        commandLine(
+            "$flutterSdkForConfigCheck/bin/cache/dart-sdk/bin/dart",
+            "tool/verify_build_version.dart",
+            "--pubspec=pubspec.yaml",
+            "--name=$flutterVersionNameForCheck",
+            "--code=$flutterVersionCodeForCheck",
+        )
+    }
+}
+
+tasks.named("preBuild") {
+    dependsOn(verifyDebugFirebase, verifyBuildVersion)
+}
 tasks.matching { it.name == "preReleaseBuild" }.configureEach {
     dependsOn(verifyReleaseFirebase)
 }

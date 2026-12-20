@@ -1,7 +1,7 @@
 name: lele
 description: "Lelê — Brazilian literacy app for children ages 3-7. Learn to read through play."
 publish_to: 'none'
-version: 0.1.0
+version: 0.1.0+1
 
 environment:
   sdk: ^3.12.0
