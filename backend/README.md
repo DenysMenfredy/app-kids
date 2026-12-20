@@ -306,6 +306,12 @@ APP_CHECK_DEBUG_TOKEN=... npm run smoke:dev -- --project letrando-dev-app
 # FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 \
 #   SMOKE_FUNCTIONS_HOST=127.0.0.1:5001 npm run test:daily-missions:smoke
 
+# T20 local backup/restore isolated drill + alert catalog validation:
+# cd backend/functions && npm run build
+# FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 npm run test:backup-restore:drill
+# npm run alerts:check
+# Runbook: docs/backup-restore-alerts-runbook.md
+
 # Durable deletion worker smoke (Auth + Firestore + Storage emulators):
 # STORAGE_EMULATOR_HOST=http://127.0.0.1:9190 npm run test:deletion:smoke
 
