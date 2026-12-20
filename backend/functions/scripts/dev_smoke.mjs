@@ -14,7 +14,7 @@
  *   - Application Default Credentials for a principal allowed to manage
  *     Auth/Firestore and exchange App Check debug tokens in the project.
  *   - A debug token registered for the project's Android app in App Check:
- *       APP_CHECK_DEBUG_TOKEN=<token> npm run smoke:dev -- --project letrando-dev
+ *       APP_CHECK_DEBUG_TOKEN=<token> npm run smoke:dev -- --project letrando-dev-app
  *
  * The web API key and Android app ID are public client config; they are read
  * from lele/config/firebase.<env>.json unless --web-api-key is passed.
@@ -32,7 +32,11 @@ import { getFirestore } from "firebase-admin/firestore";
 import { CURRENT_CONSENT_TEXT_VERSION } from "../lib/domain/consent.js";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "../../..");
-const projects = new Set(["letrando-dev", "letrando-staging"]);
+const environments = new Map([
+  ["letrando-dev-app", "dev"],
+  ["letrando-staging-app", "staging"],
+]);
+const projects = new Set(environments.keys());
 
 function arg(name) {
   const index = process.argv.indexOf(`--${name}`);
@@ -41,7 +45,7 @@ function arg(name) {
 
 const project = arg("project");
 if (!project) {
-  console.error("Missing --project <letrando-dev|letrando-staging>");
+  console.error("Missing --project <letrando-dev-app|letrando-staging-app>");
   process.exit(2);
 }
 // Hard stop: this script creates and deletes Auth users and Firestore data.
@@ -52,7 +56,7 @@ if (!projects.has(project)) {
   process.exit(2);
 }
 
-const environment = project.slice("letrando-".length);
+const environment = environments.get(project);
 const configPath = join(repoRoot, "lele", "config", `firebase.${environment}.json`);
 let clientConfig;
 try {

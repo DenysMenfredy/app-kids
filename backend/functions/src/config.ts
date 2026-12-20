@@ -11,7 +11,7 @@ export const stripeWebhookSecret = defineSecret("STRIPE_WEBHOOK_SECRET");
 
 /**
  * Environment-scoped (non-secret) configuration. Each Firebase project
- * (letrando-dev / -staging / -production) carries its own values, so test
+ * (letrando-dev-app / letrando-staging-app / letrando-production) carries its own values, so test
  * and production Stripe data never mix (spec §21).
  */
 export const stripePriceFounderMonthly = defineString(

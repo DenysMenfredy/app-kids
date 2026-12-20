@@ -89,12 +89,12 @@ void main() {
     'reads generated flat plist without accepting ambiguous or encoded entries',
     () {
       const values = {
-        'PROJECT_ID': 'letrando-dev',
+        'PROJECT_ID': 'letrando-dev-app',
         'GOOGLE_APP_ID': 'test',
         'API_KEY': 'test',
         'BUNDLE_ID': 'br.com.lele.lele',
         'GCM_SENDER_ID': '1234567890',
-        'STORAGE_BUCKET': 'letrando-dev.appspot.com',
+        'STORAGE_BUCKET': 'letrando-dev-app.appspot.com',
       };
       final xml =
           '<plist><dict>${values.entries.map((entry) => '<key>${entry.key}</key><string>${entry.value}</string>').join()}</dict></plist>';

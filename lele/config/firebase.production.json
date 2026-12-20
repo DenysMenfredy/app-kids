@@ -1,0 +1,11 @@
+{
+  "USE_FIREBASE": "true",
+  "USE_EMULATOR": "false",
+  "APP_ENV": "production",
+  "FIREBASE_PROJECT_ID": "letrando-production",
+  "FIREBASE_MESSAGING_SENDER_ID": "675321068489",
+  "FIREBASE_STORAGE_BUCKET": "letrando-production.firebasestorage.app",
+  "FIREBASE_ANDROID_PACKAGE_NAME": "br.com.lele.lele",
+  "FIREBASE_ANDROID_APP_ID": "1:675321068489:android:8ff6dcc950fd928aba4618",
+  "FIREBASE_ANDROID_API_KEY": "AIzaSyDVL3sSj8rel5vI01g9oJ6uDOMCX4HFdJ8"
+}

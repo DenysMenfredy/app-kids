@@ -8,7 +8,7 @@ MVP backend for the Letrando literacy app (Flutter client in `../lele`).
 ```
 backend/
 ├── firebase.json              # Firestore/Storage/Functions/emulator config
-├── .firebaserc                # letrando-dev / -staging / -production aliases
+├── .firebaserc                # letrando-dev-app / letrando-staging-app / letrando-production aliases
 ├── firestore.rules            # client trust boundary (§12–§14)
 ├── firestore.indexes.json
 ├── storage.rules              # binary content assets only (§6)
@@ -289,8 +289,8 @@ npm install
 npm test                # TypeScript build + domain and seed-integrity tests
 
 # Seed educational content (course, modules, lessons, activities, assessment)
-FIRESTORE_EMULATOR_HOST=localhost:8080 npm run seed -- --project letrando-dev
-GOOGLE_APPLICATION_CREDENTIALS=sa.json npm run seed -- --project letrando-dev
+FIRESTORE_EMULATOR_HOST=localhost:8080 npm run seed -- --project letrando-dev-app
+GOOGLE_APPLICATION_CREDENTIALS=sa.json npm run seed -- --project letrando-dev-app
 
 # Security Rules tests — 49 tests against the Firestore emulator.
 # firebase-tools is a local devDependency; the emulator needs Java 11+.
@@ -300,7 +300,7 @@ npm test                # firebase emulators:exec → node --test (49 tests)
 
 # Real-environment smoke (after a dev/staging deploy): creates a synthetic
 # parent, exercises App Check + createChildProfile, and always cleans up.
-APP_CHECK_DEBUG_TOKEN=... npm run smoke:dev -- --project letrando-dev
+APP_CHECK_DEBUG_TOKEN=... npm run smoke:dev -- --project letrando-dev-app
 
 # Durable deletion worker smoke (Auth + Firestore + Storage emulators):
 # STORAGE_EMULATOR_HOST=http://127.0.0.1:9190 npm run test:deletion:smoke
@@ -327,7 +327,7 @@ npm run test:module-one-repair:smoke
 
 # Deploy: prefer the manual "Deploy backend" GitHub workflow. It tests, deploys,
 # seeds dev/staging and runs the dev smoke; see docs/deploy-dev-runbook.md.
-firebase deploy --project dev        # letrando-dev
+firebase deploy --project dev        # letrando-dev-app
 firebase deploy --project staging
 firebase deploy --project production
 ```

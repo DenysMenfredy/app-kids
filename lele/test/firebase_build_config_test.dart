@@ -6,19 +6,29 @@ import 'package:lele/core/config/firebase_build_config.dart';
 
 import '../tool/verify_firebase_config.dart' as build;
 
-Map<String, String> fixture([String env = 'staging']) => {
-  'USE_FIREBASE': 'true', 'APP_ENV': env,
-  'FIREBASE_PROJECT_ID': 'letrando-$env',
-  'FIREBASE_MESSAGING_SENDER_ID': '1234567890',
-  'FIREBASE_STORAGE_BUCKET': 'letrando-$env.firebasestorage.app',
-  'FIREBASE_ANDROID_PACKAGE_NAME': 'br.com.lele.lele',
-  'FIREBASE_ANDROID_APP_ID': '1:1234567890:android:abcdef1234',
-  // Syntactically valid test-only public metadata, not real credentials.
-  'FIREBASE_ANDROID_API_KEY': 'AIza${'a' * 35}',
-  'FIREBASE_IOS_BUNDLE_ID': 'br.com.lele.lele',
-  'FIREBASE_IOS_APP_ID': '1:1234567890:ios:abcdef1234',
-  'FIREBASE_IOS_API_KEY': 'AIza${'b' * 35}',
+const projectIds = {
+  'dev': 'letrando-dev-app',
+  'staging': 'letrando-staging-app',
+  'production': 'letrando-production',
 };
+
+Map<String, String> fixture([String env = 'staging']) {
+  final projectId = projectIds[env] ?? 'letrando-$env';
+  return {
+    'USE_FIREBASE': 'true',
+    'APP_ENV': env,
+    'FIREBASE_PROJECT_ID': projectId,
+    'FIREBASE_MESSAGING_SENDER_ID': '1234567890',
+    'FIREBASE_STORAGE_BUCKET': '$projectId.firebasestorage.app',
+    'FIREBASE_ANDROID_PACKAGE_NAME': 'br.com.lele.lele',
+    'FIREBASE_ANDROID_APP_ID': '1:1234567890:android:abcdef1234',
+    // Syntactically valid test-only public metadata, not real credentials.
+    'FIREBASE_ANDROID_API_KEY': 'AIza${'a' * 35}',
+    'FIREBASE_IOS_BUNDLE_ID': 'br.com.lele.lele',
+    'FIREBASE_IOS_APP_ID': '1:1234567890:ios:abcdef1234',
+    'FIREBASE_IOS_API_KEY': 'AIza${'b' * 35}',
+  };
+}
 
 Map<String, dynamic> nativeFixture(Map<String, String> values) => {
   'project_info': {

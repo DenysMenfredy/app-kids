@@ -9,7 +9,7 @@ works" is not evidence.
 - Use synthetic accounts and content. Never include a real child name, e-mail,
   UID, token, purchase token or screenshot with PII.
 - Redact identifiers as `<uid>`, `<email>`, `<child>`.
-- State the environment: emulator, `letrando-dev`, `letrando-staging`, or
+- State the environment: emulator, `letrando-dev-app`, `letrando-staging-app`, or
   physical device model + Android version.
 - State the commit SHA and the command; attach raw output where possible.
 - Never paste secrets, service-account JSON, keystore or `.env` contents.

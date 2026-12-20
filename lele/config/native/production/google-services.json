@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "675321068489",
+    "project_id": "letrando-production",
+    "storage_bucket": "letrando-production.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:675321068489:android:8ff6dcc950fd928aba4618",
+        "android_client_info": {
+          "package_name": "br.com.lele.lele"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDVL3sSj8rel5vI01g9oJ6uDOMCX4HFdJ8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
