@@ -95,7 +95,10 @@ class FirebaseBuildConfig {
     }
     if (release && (!useFirebase || useEmulator)) {
       throw const FormatException(
-        'Release exige Firebase real; demonstração e emuladores são proibidos.',
+        'Release exige Firebase real: use --dart-define-from-file=config/'
+        'firebase.<APP_ENV>.json com staging ou production e copie config/'
+        'native/<APP_ENV>/google-services.json para android/app/'
+        'google-services.json. Demonstração e emuladores são proibidos.',
       );
     }
     if (!useFirebase || useEmulator) return;

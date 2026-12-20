@@ -2,8 +2,10 @@ name: Release Android
 
 # Signing: android/app/build.gradle.kts reads android/key.properties, which the
 # "Restore the upload keystore" step below writes from this Environment's
-# secrets. If those secrets are missing the build does not silently fall back —
-# key.properties would be incomplete and Gradle fails naming the missing key.
+# secrets. The preflight below fails naming any missing secret, and Gradle
+# itself also fails release packaging without a complete keystore — there is no
+# fallback to the debug key. Upload signing secrets belong in both the
+# 'staging' and 'production' GitHub Environments (same upload key; never in git).
 on:
   workflow_dispatch:
     inputs:
@@ -54,15 +56,52 @@ jobs:
 
       - run: flutter pub get
 
-      # A release is the wrong place to discover a red test.
+      # A release is the wrong place to discover a red test or analyzer issue.
+      - run: flutter analyze
       - run: flutter test
+
+      - name: Verify version matches tag
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          dart tool/verify_build_version.dart \
+            --pubspec=pubspec.yaml \
+            --name="$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml | cut -d+ -f1)" \
+            --code="$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml | cut -d+ -f2)" \
+            --tag="${GITHUB_REF_NAME}"
 
       - name: Select and verify environment and native Firebase configuration
         run: |
-          cp "config/native/${APP_ENV}/google-services.json" android/app/google-services.json
+          config="config/firebase.${APP_ENV}.json"
+          native="config/native/${APP_ENV}/google-services.json"
+          if [ ! -f "$config" ]; then
+            echo "::error::Configuração pública ausente: $config. Consulte lele/config/README.md."
+            exit 1
+          fi
+          if [ ! -f "$native" ]; then
+            echo "::error::Configuração nativa ausente: $native. Consulte lele/config/README.md."
+            exit 1
+          fi
+          cp "$native" android/app/google-services.json
           dart tool/verify_firebase_config.dart \
-            --config="config/firebase.${APP_ENV}.json" \
+            --config="$config" \
             --platform=android --environment="${APP_ENV}" --release
+
+      - name: Verify signing secrets are configured
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          missing=""
+          if [ -z "$KEYSTORE_BASE64" ]; then missing="$missing ANDROID_KEYSTORE_BASE64"; fi
+          if [ -z "$STORE_PASSWORD" ]; then missing="$missing ANDROID_KEYSTORE_PASSWORD"; fi
+          if [ -z "$KEY_ALIAS" ]; then missing="$missing ANDROID_KEY_ALIAS"; fi
+          if [ -z "$KEY_PASSWORD" ]; then missing="$missing ANDROID_KEY_PASSWORD"; fi
+          if [ -n "$missing" ]; then
+            echo "::error::GitHub Environment sem segredos de assinatura:$missing. Configure os quatro secrets de upload (nunca no repositório)."
+            exit 1
+          fi
 
       - name: Restore the upload keystore
         env:
@@ -83,9 +122,35 @@ jobs:
           } >> android/key.properties
 
       - name: Build the app bundle (Play) and APK (testers)
+        env:
+          # Explicit opt-in for Crashlytics native mapping upload during the
+          # release build; local builds keep uploads off by default.
+          ORG_GRADLE_PROJECT_firebaseCrashlyticsUploadMapping: 'true'
         run: |
-          flutter build appbundle --release --dart-define-from-file=config/firebase.${APP_ENV}.json
-          flutter build apk --release --dart-define-from-file=config/firebase.${APP_ENV}.json
+          flutter build appbundle --release --obfuscate \
+            --split-debug-info=build/symbols/aab \
+            --dart-define-from-file=config/firebase.${APP_ENV}.json
+          flutter build apk --release --obfuscate \
+            --split-debug-info=build/symbols/apk \
+            --dart-define-from-file=config/firebase.${APP_ENV}.json
+
+      - name: Audit merged release manifest
+        run: |
+          dart tool/audit_android_manifest.dart \
+            --manifest=build/app/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml \
+            --release
+
+      - name: Verify signed AAB/APK and Flutter debug symbols
+        run: |
+          ./tool/verify_android_release.sh \
+            --aab=build/app/outputs/bundle/release/app-release.aab \
+            --apk=build/app/outputs/flutter-apk/app-release.apk
+          for dir in build/symbols/aab build/symbols/apk; do
+            if ! find "$dir" -maxdepth 1 -type f -name '*.symbols' | grep -q .; then
+              echo "::error::Nenhum símbolo Dart gerado em $dir."
+              exit 1
+            fi
+          done
 
       - uses: actions/upload-artifact@v4
         with:
@@ -93,6 +158,8 @@ jobs:
           path: |
             lele/build/app/outputs/bundle/release/app-release.aab
             lele/build/app/outputs/flutter-apk/app-release.apk
+            lele/build/symbols/aab/*.symbols
+            lele/build/symbols/apk/*.symbols
           retention-days: 14
 
       - uses: google-github-actions/auth@v2
@@ -100,6 +167,15 @@ jobs:
         with:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - name: Upload Flutter crash symbols to Crashlytics
+        if: inputs.distribute || startsWith(github.ref, 'refs/tags/')
+        run: |
+          app_id="$(jq -er '.FIREBASE_ANDROID_APP_ID' "config/firebase.${APP_ENV}.json")"
+          for dir in build/symbols/aab build/symbols/apk; do
+            npx --yes firebase-tools@13 crashlytics:symbols:upload \
+              --app="$app_id" "$dir"
+          done
 
       - name: Hand the build to the tester group
         if: inputs.distribute || startsWith(github.ref, 'refs/tags/')

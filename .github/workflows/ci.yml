@@ -44,6 +44,10 @@ jobs:
       - run: flutter test
       - name: Native Android dependency and build-guard smoke
         run: flutter build apk --debug --dart-define=USE_FIREBASE=true --dart-define=USE_EMULATOR=true
+      - name: Audit merged Android manifest and permissions
+        run: |
+          dart tool/audit_android_manifest.dart \
+            --manifest=build/app/intermediates/merged_manifests/debug/processDebugManifest/AndroidManifest.xml
 
   functions:
     name: Cloud Functions

@@ -73,6 +73,21 @@ void main() {
     }
   });
 
+  test('release failure points to the explicit config and native file', () {
+    expect(
+      () => const FirebaseBuildConfig(
+        {},
+      ).validate(platform: 'android', release: true),
+      throwsA(
+        isA<FormatException>().having(
+          (error) => error.message,
+          'message',
+          contains('--dart-define-from-file=config/firebase.<APP_ENV>.json'),
+        ),
+      ),
+    );
+  });
+
   test('explicit staging and production configure Android and iOS', () {
     for (final env in ['staging', 'production']) {
       for (final platform in ['android', 'ios']) {
