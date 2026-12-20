@@ -1,5 +1,11 @@
 # Auth providers — dev and staging
 
+> Atualização 19/12/2026: os projetos ativos são `letrando-dev-app` e
+> `letrando-staging-app`, na conta corporativa. E-mail/senha já está habilitado
+> nos três projetos; o provedor Google ainda não foi ativado nos projetos novos.
+> Os links abaixo foram atualizados; as datas de verificação de outubro referem-se
+> aos projetos antigos da conta pessoal, mantidos só como histórico.
+
 Provider setup is separate from app registration and backend deployment. The
 owner approved email/password and Google setup, using the Firebase project-owner
 email as Google's support contact. Apple is deferred: no Developer membership yet.
@@ -10,8 +16,8 @@ secrets through chat or commit them to app config.
 
 Sign in as the project owner in the browser and open each project's page:
 
-- [dev Auth](https://console.firebase.google.com/project/letrando-dev/authentication/providers)
-- [staging Auth](https://console.firebase.google.com/project/letrando-staging/authentication/providers)
+- [dev Auth](https://console.firebase.google.com/project/letrando-dev-app/authentication/providers)
+- [staging Auth](https://console.firebase.google.com/project/letrando-staging-app/authentication/providers)
 
 Click **Get started** if shown. Use standard Firebase Authentication; do not link
 billing or choose an Identity Platform upgrade to work around a setup error.

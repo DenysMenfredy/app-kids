@@ -16,12 +16,12 @@ async function main() {
   await requireAuth(options);
   const api = new Client({urlPrefix: identityOrigin(), apiVersion: "admin/v2"});
   const billing = new Client({urlPrefix: cloudbillingOrigin(), apiVersion: "v1"});
-  for (const projectId of ["letrando-dev", "letrando-staging"]) {
+  for (const projectId of ["letrando-dev-app", "letrando-staging-app"]) {
     try {
       const {body: config} = await api.get(`/projects/${projectId}/config`);
       const {body: providers} = await api.get(`/projects/${projectId}/defaultSupportedIdpConfigs`);
       const {body: billingInfo} = await billing.get(`/projects/${projectId}/billingInfo`);
-      const environment = projectId.slice("letrando-".length);
+      const environment = projectId === "letrando-dev-app" ? "dev" : "staging";
       const publicFile = new URL(`../../../lele/config/firebase.${environment}.json`, import.meta.url);
       const publicConfig = existsSync(publicFile) ? JSON.parse(readFileSync(publicFile, "utf8")) : {};
       console.log(JSON.stringify({

@@ -67,7 +67,21 @@ isolation is not claimed here.
 This validation proves local configuration coherence, not console existence,
 OAuth correctness, App Check registration, Firebase IAM or store billing.
 
-## Registered environments — 2026-10-16
+## Active corporate environments — 2026-12-19
+
+Projetos ativos na conta Google corporativa (Firebase Spark; billing/Blaze pendente de autorização do founder; sem deploy):
+
+| Environment | Project ID | Project number | Android app ID |
+| --- | --- | --- | --- |
+| `dev` | `letrando-dev-app` | `221951847612` | `1:221951847612:android:8f09e1997731c23be174b9` |
+| `staging` | `letrando-staging-app` | `983771234858` | `1:983771234858:android:9184cd5c5e143a4e703953` |
+| `production` | `letrando-production` | `675321068489` | `1:675321068489:android:8ff6dcc950fd928aba4618` |
+
+- `config/firebase.dev.json`, `config/firebase.staging.json` e `config/firebase.production.json` foram gerados destes `google-services.json`; são Android-only porque iOS está fora do MVP (ADR 0019).
+- Auth Email/Password está habilitado nos três; Google ainda não foi ativado nos projetos novos. Billing, App Check, Firestore/Storage remotos e deploy ainda não existem.
+- Os projetos `letrando-dev`/`letrando-staging` e os plists iOS nesta pasta são registros históricos da conta pessoal antiga; não usar em builds novos.
+
+## Historical registrations — 2026-10-16 (old personal-account projects)
 
 The owner signed in and accepted Firebase's terms. The following projects and
 registrations were then created and verified active through the Management API:
@@ -120,11 +134,11 @@ dart tool/verify_firebase_config.dart --config=config/firebase.dev.json --platfo
 flutter run --dart-define-from-file=config/firebase.dev.json
 ```
 
-To select staging, intentionally replace **both** active native files together:
+To select staging, replace the active Android native file together with the
+build config (new projects are Android-only; iOS is deferred by ADR 0019):
 
 ```sh
 cp config/native/staging/google-services.json android/app/google-services.json
-cp config/native/staging/GoogleService-Info.plist ios/Runner/GoogleService-Info.plist
 dart tool/verify_firebase_config.dart --config=config/firebase.staging.json --platform=android --environment=staging --release
 flutter run --dart-define-from-file=config/firebase.staging.json
 ```
@@ -133,7 +147,6 @@ To return to dev:
 
 ```sh
 cp config/native/dev/google-services.json android/app/google-services.json
-cp config/native/dev/GoogleService-Info.plist ios/Runner/GoogleService-Info.plist
 ```
 
 Google-enabled iOS environments also require their actual
@@ -171,14 +184,14 @@ cd /home/denys7/projects/app-kids/backend
 nvm use
 node test/rules/node_modules/firebase-tools/lib/bin/firebase.js login
 node test/rules/node_modules/firebase-tools/lib/bin/firebase.js projects:list
-node test/rules/node_modules/firebase-tools/lib/bin/firebase.js apps:list --project letrando-dev
-node test/rules/node_modules/firebase-tools/lib/bin/firebase.js apps:list --project letrando-staging
+node test/rules/node_modules/firebase-tools/lib/bin/firebase.js apps:list --project letrando-dev-app
+node test/rules/node_modules/firebase-tools/lib/bin/firebase.js apps:list --project letrando-staging-app
 ```
 
 These commands only list existing resources. If a project/app is absent, stop and
 confirm its owner/registration before creating anything; the offline generator
-does not create remote resources. Production remains intentionally unconfigured.
-Download each project's Android `google-services.json` and iOS
+does not create remote resources. Production has its public Android config but
+must not be deployed before the release gates. Download each project's Android `google-services.json` and iOS
 `GoogleService-Info.plist` from Project settings → Your apps. Keep dev and
 staging downloads in separate directories. They must use `br.com.lele.lele`.
 Only these public client files are needed, never a service-account/private key.

@@ -1,8 +1,8 @@
 {
   "projects": {
-    "dev": "letrando-dev",
-    "staging": "letrando-staging",
+    "dev": "letrando-dev-app",
+    "staging": "letrando-staging-app",
     "production": "letrando-production",
-    "default": "letrando-dev"
+    "default": "letrando-dev-app"
   }
 }

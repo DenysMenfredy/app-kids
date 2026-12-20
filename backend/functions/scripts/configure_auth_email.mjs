@@ -25,7 +25,7 @@ async function main() {
   const updateMask = ["signIn.email.enabled", "signIn.email.passwordRequired",
     "signIn.allowDuplicateEmails", "emailPrivacyConfig.enableImprovedEmailPrivacy",
     "notification.defaultLocale"].join(",");
-  for (const projectId of ["letrando-dev", "letrando-staging"]) {
+  for (const projectId of ["letrando-dev-app", "letrando-staging-app"]) {
     const path = `/projects/${projectId}/config`;
     const {body: before} = await api.get(path);
     if (before.subtype !== "FIREBASE_AUTH") {

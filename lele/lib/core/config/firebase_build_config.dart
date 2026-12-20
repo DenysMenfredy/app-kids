@@ -42,8 +42,8 @@ class FirebaseBuildConfig {
   });
 
   static const projects = {
-    'dev': 'letrando-dev',
-    'staging': 'letrando-staging',
+    'dev': 'letrando-dev-app',
+    'staging': 'letrando-staging-app',
     'production': 'letrando-production',
   };
   static const nativeId = 'br.com.lele.lele';
