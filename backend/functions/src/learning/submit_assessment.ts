@@ -124,7 +124,7 @@ export const submitAssessment = onCall(
     });
     await batch.commit();
 
-    trackServerEvent("assessment_completed", uid, {
+    await trackServerEvent("assessment_completed", uid, {
       assessmentId,
       score,
       moduleNumber: placement.moduleNumber,

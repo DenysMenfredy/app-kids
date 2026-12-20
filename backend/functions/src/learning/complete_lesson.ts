@@ -291,7 +291,7 @@ export const completeLesson = onCall(
     }
 
     if (result.awarded) {
-      trackServerEvent("lesson_completed", uid, {
+      await trackServerEvent("lesson_completed", uid, {
         lessonId,
         score: result.score,
         durationSeconds: result.durationSeconds,
