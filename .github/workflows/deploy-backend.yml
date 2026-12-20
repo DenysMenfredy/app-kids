@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment }}
     env:
-      FIREBASE_PROJECT: letrando-${{ inputs.environment }}
+      FIREBASE_PROJECT: ${{ inputs.environment == 'dev' && 'letrando-dev-app' || inputs.environment == 'staging' && 'letrando-staging-app' || 'letrando-production' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -96,7 +96,7 @@ jobs:
         working-directory: backend/functions
         run: |
           case "$FIREBASE_PROJECT" in
-            letrando-dev|letrando-staging) ;;
+            letrando-dev-app|letrando-staging-app) ;;
             *)
               echo "::error::Refusing to seed $FIREBASE_PROJECT; only dev and staging are allowed."
               exit 1

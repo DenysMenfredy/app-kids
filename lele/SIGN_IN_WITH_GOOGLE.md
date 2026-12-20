@@ -48,7 +48,7 @@ console:
 
 ```sh
 dart pub global activate flutterfire_cli
-flutterfire configure --project=letrando-dev
+flutterfire configure --project=letrando-dev-app
 ```
 
 Then, per platform:

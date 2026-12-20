@@ -1,10 +1,16 @@
-# Deploy the backend to letrando-dev
+# Deploy the backend to letrando-dev-app
 
 This is the runbook for the first real backend deploy (G1) and the repeatable
 dev path afterwards. It covers Cloud Functions, Firestore rules and indexes,
 Storage rules, the curriculum seed, App Check and the synthetic-account smoke
 check. Production is out of scope: it is never seeded by this workflow and its
 payment credentials/data must not be used during development.
+
+> Atualização 19/12/2026: os projetos ativos na conta corporativa são
+> `letrando-dev-app`, `letrando-staging-app` e `letrando-production`. Os
+> antigos `letrando-dev`/`letrando-staging` (conta pessoal) ficaram históricos.
+> Os comandos abaixo já usam os IDs novos; billing/Blaze ainda não foi vinculado
+> nesta data. Bootstrap completo: `Shared/plans/cto-cloud-bootstrap-runbook-2026-12-19.md`.
 
 The deploy workflow is manual (`workflow_dispatch`), uses GitHub Environments
 for approval, and authenticates to GCP with Workload Identity Federation. No
@@ -16,7 +22,8 @@ service-account JSON key is stored in GitHub or in the repository.
 2. Fails early if the selected GitHub Environment has no
    `GCP_WORKLOAD_IDENTITY_PROVIDER` or `GCP_DEPLOY_SERVICE_ACCOUNT`.
 3. Deploys `firestore:rules`, `firestore:indexes`, `storage` and `functions`
-   to `letrando-<environment>`.
+   to the selected project (`letrando-dev-app`, `letrando-staging-app` or
+   `letrando-production`).
 4. Seeds `backend/seed/` for dev and staging. The seed uses stable document
    IDs and merge/overwrite writes, so re-running it converges to the same
    content; production is rejected by the script and skipped by the workflow.
@@ -37,15 +44,15 @@ resources created before the first rules deploy.
 
 ```sh
 # Owner account with Billing Account Administrator on the target account.
-gcloud billing projects link letrando-dev --billing-account=<BILLING_ACCOUNT_ID>
+gcloud billing projects link letrando-dev-app --billing-account=<BILLING_ACCOUNT_ID>
 ```
 
-Then, in the Firebase console for `letrando-dev`:
+Then, in the Firebase console for `letrando-dev-app`:
 
 - **Firestore Database** → Create database → Native mode →
   `southamerica-east1`.
 - **Storage** → Get started → default bucket
-  `letrando-dev.firebasestorage.app`.
+  `letrando-dev-app.firebasestorage.app`.
 - Confirm **Cloud Functions**, **Cloud Build**, **Artifact Registry**,
   **Cloud Run** and **Firestore** APIs are enabled (the first deploy enables
   some of them, but a billing-disabled project fails before that).
@@ -53,11 +60,11 @@ Then, in the Firebase console for `letrando-dev`:
 ### 2. Workload Identity Federation for GitHub Actions
 
 Run once with an owner account. Replace the project number only if the
-project changes (the repo records `293659867381` for `letrando-dev`).
+project changes (the repo records `221951847612` for `letrando-dev-app`).
 
 ```sh
-PROJECT=letrando-dev
-PROJECT_NUMBER=293659867381
+PROJECT=letrando-dev-app
+PROJECT_NUMBER=221951847612
 REPO=DenysMenfredy/app-kids
 SA=deploy-backend-dev@${PROJECT}.iam.gserviceaccount.com
 
@@ -99,7 +106,7 @@ gcloud iam service-accounts add-iam-policy-binding "$SA" \
 The provider resource to store in GitHub is:
 
 ```
-projects/293659867381/locations/global/workloadIdentityPools/github/providers/github
+projects/221951847612/locations/global/workloadIdentityPools/github/providers/github
 ```
 
 ### 3. GitHub Environment
@@ -112,9 +119,9 @@ secret:
 gh api --method PUT repos/DenysMenfredy/app-kids/environments/dev
 
 gh variable set GCP_WORKLOAD_IDENTITY_PROVIDER --env dev \
-  --body "projects/293659867381/locations/global/workloadIdentityPools/github/providers/github"
+  --body "projects/221951847612/locations/global/workloadIdentityPools/github/providers/github"
 gh variable set GCP_DEPLOY_SERVICE_ACCOUNT --env dev \
-  --body "deploy-backend-dev@letrando-dev.iam.gserviceaccount.com"
+  --body "deploy-backend-dev@letrando-dev-app.iam.gserviceaccount.com"
 
 # Paste the debug token from step 4; never commit it.
 gh secret set DEV_APP_CHECK_DEBUG_TOKEN --env dev
@@ -129,7 +136,7 @@ auto-approve, merge or promote to production.
 App Check is enforced by every deployed callable (`enforceAppCheck`). A
 missing or invalid token returns `401 UNAUTHENTICATED`, which can look like an
 Auth problem. The Android dev app is
-`1:293659867381:android:45886330baeba918606dbc`. The iOS app remains registered
+`1:221951847612:android:8f09e1997731c23be174b9`. The iOS app remains registered
 in Firebase but is deferred by ADR 0019; do not configure App Attest for the MVP.
 
 1. **Register providers** in **App Check → Apps**:
@@ -148,7 +155,7 @@ in Firebase but is deferred by ADR 0019; do not configure App Attest for the MVP
    ```sh
    ACCESS_TOKEN="$(gcloud auth print-access-token)"
    curl -sS -H "Authorization: Bearer $ACCESS_TOKEN" \
-     "https://firebaseappcheck.googleapis.com/v1/projects/letrando-dev/apps/1:293659867381:android:45886330baeba918606dbc/appCheckConfig"
+     "https://firebaseappcheck.googleapis.com/v1/projects/letrando-dev-app/apps/1:221951847612:android:8f09e1997731c23be174b9/appCheckConfig"
    ```
    A configured provider returns its config; a 404 means no provider is
    registered yet. Play Integrity also needs the Android app linked in Play
@@ -177,13 +184,13 @@ Local fallback (owner Firebase CLI login; do not use production creds):
 cd backend
 npx --yes firebase-tools@13 deploy \
   --only firestore:rules,firestore:indexes,storage,functions \
-  --project letrando-dev --non-interactive
+  --project letrando-dev-app --non-interactive
 
 cd functions
 npm run build
-npm run seed -- --project letrando-dev
+npm run seed -- --project letrando-dev-app
 APP_CHECK_DEBUG_TOKEN=... npm run smoke:dev -- \
-  --project letrando-dev --evidence /tmp/dev-smoke.json
+  --project letrando-dev-app --evidence /tmp/dev-smoke.json
 ```
 
 The smoke script creates `smoke+<random>@example.test`, verifies the Auth
@@ -191,7 +198,7 @@ bootstrap, exchanges the App Check debug token, verifies that child creation is
 blocked before consent, records consent twice (idempotency), creates one child
 profile twice with the same `requestId`, checks that a request without App Check
 is rejected, and removes the synthetic account and every document under it. It
-refuses anything except `letrando-dev` and `letrando-staging`, and its JSON
+refuses anything except `letrando-dev-app` and `letrando-staging-app`, and its JSON
 evidence contains no email, UID or token.
 
 ## Evidence to attach to the G1 record
@@ -214,7 +221,7 @@ Rollback is a redeploy of the last green commit, not a data deletion.
    cd backend
    npx --yes firebase-tools@13 deploy \
      --only firestore:rules,firestore:indexes,storage,functions \
-     --project letrando-dev --non-interactive
+     --project letrando-dev-app --non-interactive
    ```
 3. Rules/indexes: restoring the previous `firestore.rules` /
    `firestore.indexes.json` and redeploying reverts the configuration. Removing
@@ -236,7 +243,7 @@ Observed with an owner Firebase token and the GitHub API before this PR:
 
 | Item | State |
 | --- | --- |
-| `letrando-dev` billing | disabled (`billingEnabled: false`) |
+| `letrando-dev-app` billing | disabled (`billingEnabled: false`) |
 | Firestore API / database | API disabled; no database |
 | Cloud Functions API | disabled; no functions |
 | Storage buckets | none |

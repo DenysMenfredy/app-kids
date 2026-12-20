@@ -7,8 +7,8 @@
  * production, content changes go through the manageContent callable.
  *
  * Usage (from backend/functions):
- *   FIRESTORE_EMULATOR_HOST=localhost:8080 npm run seed -- --project letrando-dev
- *   GOOGLE_APPLICATION_CREDENTIALS=key.json npm run seed -- --project letrando-dev
+ *   FIRESTORE_EMULATOR_HOST=localhost:8080 npm run seed -- --project letrando-dev-app
+ *   GOOGLE_APPLICATION_CREDENTIALS=key.json npm run seed -- --project letrando-dev-app
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
