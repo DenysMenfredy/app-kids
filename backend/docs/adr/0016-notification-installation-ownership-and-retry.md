@@ -67,11 +67,13 @@ tags/APNs collapse IDs and bounded foreground deduplication reduce repeats but
 do not promise exactly-once delivery. The lease does not replace a durable due
 queue, expiry, bounded retries or reconciliation.
 
-T18 remains open: the legacy hourly sweep is not a child daily-mission system.
-Before release it needs indexed/paginated due work, mission/access/completion
-revalidation, timezone-change rescheduling, backoff/expiry and quiet-hour policy.
-Achievement and weekly/subscription category controls do not create event
-producers that have not yet been implemented.
+T18's backend mechanism is now implemented locally in ADR 0027 (daily missions
+and an indexed/paginated due queue with mission/access/completion revalidation,
+timezone-change rescheduling, bounded backoff/expiry and quiet hours). The
+legacy hourly sweep is removed. Mobile preference/deep-link integration, real
+FCM/App Check validation and D07 retention remain open; achievement and
+weekly/subscription category controls do not create event producers that have
+not yet been implemented.
 
 Real development Firebase configuration, APNs key/capability/signing, physical
 Android/iOS foreground/background/terminated tests, offline token cleanup,

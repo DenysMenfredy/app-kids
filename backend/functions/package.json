@@ -15,6 +15,7 @@
     "test:learning:smoke": "node scripts/learning_summary_smoke.mjs",
     "test:stories:smoke": "node scripts/stories_smoke.mjs",
     "test:notifications:smoke": "node scripts/notifications_smoke.mjs",
+    "test:daily-missions:smoke": "node scripts/daily_missions_smoke.mjs",
     "test:deletion:smoke": "node scripts/deletion_worker_smoke.mjs",
     "test:isolation:smoke": "node scripts/isolation_smoke.mjs",
     "test:primary-migration:smoke": "node scripts/primary_migration_smoke.mjs",

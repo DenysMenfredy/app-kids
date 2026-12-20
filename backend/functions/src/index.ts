@@ -19,7 +19,9 @@ export { syncEntitlement } from "./subscriptions/sync_entitlement";
 
 // notifications/
 export { registerDevice, unregisterDevice } from "./notifications/register_device";
+export { ensureDailyMission } from "./notifications/ensure_daily_mission";
 export { sendDailyReminders } from "./notifications/send_daily_reminders";
+export { onNotificationPreferencesUpdated } from "./notifications/reminder_reschedule";
 
 // learning/
 export { completeLesson } from "./learning/complete_lesson";

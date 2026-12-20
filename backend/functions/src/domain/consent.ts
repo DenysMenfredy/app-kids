@@ -92,6 +92,20 @@ export function purposesEqual(a: unknown, b: ConsentPurposes): boolean {
  * Recording is fail-closed: a malformed or older document is not silently
  * treated as the current consent.
  */
+/**
+ * True only when the stored consent is current and explicitly allows the
+ * requested purpose. Missing/outdated consent fails closed for every purpose.
+ */
+export function consentAllowsPurpose(
+  record: Record<string, unknown> | null | undefined,
+  uid: string,
+  purpose: ConsentPurpose,
+): boolean {
+  if (consentRefusal(record, uid) !== null) return false;
+  const purposes = parseConsentPurposes(record?.purposes);
+  return purposes?.[purpose] === true;
+}
+
 export function consentRefusal(
   record: Record<string, unknown> | null | undefined,
   uid: string,

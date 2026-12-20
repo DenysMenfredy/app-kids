@@ -8,8 +8,12 @@ export const paths = {
   /** Server-owned account-deletion tombstone (ADR 0022). */
   accountDeletion: (uid: string) => `users/${uid}/deletion/current`,
   children: (uid: string) => `users/${uid}/children`,
+  dailyMissions: (uid: string, childId: string) =>
+    `users/${uid}/children/${childId}/dailyMissions`,
   dailySummaries: (uid: string, childId: string) =>
     `users/${uid}/children/${childId}/dailySummaries`,
+  /** Server-only durable queue for scheduled notifications (ADR 0027). */
+  scheduledNotifications: "scheduledNotifications",
   childCreationRequests: (uid: string) =>
     `users/${uid}/childCreationRequests`,
   devices: (uid: string) => `users/${uid}/devices`,
