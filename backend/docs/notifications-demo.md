@@ -37,6 +37,25 @@ The smoke test refuses non-loopback emulator hosts, uses only `demo-letrando`,
 creates disposable accounts and installation IDs, simulates the FCM transport,
 and deletes only its own fixtures. It never sends a real remote push.
 
+T18 daily missions and the indexed reminder queue (ADR 0027) have a separate
+emulator regression:
+
+```sh
+cd backend/functions
+npm run build
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 \
+FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 \
+SMOKE_FUNCTIONS_HOST=127.0.0.1:5001 \
+npm run test:daily-missions:smoke
+```
+
+It creates synthetic families and content in an already running demo
+emulator, simulates FCM, and verifies mission creation/access, no-mission and
+completed-mission suppression, consolidated/deduped delivery, preference and
+consent/deletion/access rechecks, quiet hours, preference rescheduling and
+bounded retries. Cleanup removes only its fixtures. `sendDailyReminders` now
+sweeps the indexed due queue every 5 minutes; the legacy hourly scan is gone.
+
 Rules regressions use separate ports and project:
 
 ```sh

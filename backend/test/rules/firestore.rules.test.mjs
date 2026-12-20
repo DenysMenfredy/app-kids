@@ -113,6 +113,48 @@ describe("server-owned per-child daily summaries", () => {
   });
 });
 
+describe("server-owned per-child daily missions", () => {
+  const path = `users/${PARENT}/children/child1/dailyMissions/2026-12-19`;
+  it("allows only the owner to read and denies every client write", async () => {
+    await asAdmin(async (ctx) => {
+      await ctx.firestore().doc(`users/${PARENT}/children/child1`).set({ name: "Leitor", age: 5 });
+      await ctx.firestore().doc(path).set({
+        schemaVersion: 1,
+        localDate: "2026-12-19",
+        lessonId: "lesson_001",
+        status: "pending",
+      });
+    });
+    await assertSucceeds(asParent().doc(path).get());
+    await assertFails(asStranger().doc(path).get());
+    await assertFails(asAnon().doc(path).get());
+    await assertFails(asParent().doc(path).update({ status: "completed" }));
+    await assertFails(asParent().doc(path).delete());
+    await assertFails(asParent().doc(path.replace("2026-12-19", "2026-12-20")).set({
+      localDate: "2026-12-20",
+      lessonId: "lesson_002",
+      status: "pending",
+    }));
+    await asAdmin((ctx) => ctx.firestore().doc(`users/${PARENT}/children/child1`).delete());
+    await assertFails(asParent().doc(path).get());
+  });
+
+  it("denies the server-only reminder due queue to every client", async () => {
+    const path = "scheduledNotifications/daily_reminder_parent_uid_2026-12-19";
+    await asAdmin((ctx) => ctx.firestore().doc(path).set({
+      type: "daily_reminder",
+      uid: PARENT,
+      localDate: "2026-12-19",
+      status: "pending",
+    }));
+    await assertFails(asParent().doc(path).get());
+    await assertFails(asParent().doc(path).set({ status: "accepted" }));
+    await assertFails(asParent().doc(path).update({ status: "expired" }));
+    await assertFails(asParent().doc(path).delete());
+    await assertFails(asAnon().doc(path).get());
+  });
+});
+
 describe("book catalog, protected pages and child bookmarks", () => {
   beforeEach(async () => {
     await asAdmin(async (ctx) => {

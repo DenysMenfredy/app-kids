@@ -23,7 +23,7 @@ backend/
 │       ├── payments/          # provider abstraction, Stripe checkout/portal,
 │       │                      # webhook (signature + idempotency)
 │       ├── subscriptions/     # syncEntitlement trigger (single writer)
-│       ├── notifications/     # registerDevice, sendDailyReminders, FCM fan-out
+│       ├── notifications/     # registerDevice, ensureDailyMission, reminder queue, FCM fan-out
 │       ├── profiles/          # server-issued child profile IDs
 │       ├── consent/           # server-owned parent consent (ADR 0020)
 │       ├── account/           # deletion request + durable worker (ADR 0022/0023)
@@ -301,6 +301,10 @@ npm test                # firebase emulators:exec → node --test (49 tests)
 # Real-environment smoke (after a dev/staging deploy): creates a synthetic
 # parent, exercises App Check + createChildProfile, and always cleans up.
 APP_CHECK_DEBUG_TOKEN=... npm run smoke:dev -- --project letrando-dev-app
+
+# Daily missions + indexed reminder queue (Auth + Firestore + Functions emulators):
+# FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 \
+#   SMOKE_FUNCTIONS_HOST=127.0.0.1:5001 npm run test:daily-missions:smoke
 
 # Durable deletion worker smoke (Auth + Firestore + Storage emulators):
 # STORAGE_EMULATOR_HOST=http://127.0.0.1:9190 npm run test:deletion:smoke

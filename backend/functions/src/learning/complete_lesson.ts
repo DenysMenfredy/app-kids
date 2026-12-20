@@ -3,6 +3,10 @@ import { HttpsError, onCall } from "firebase-functions/v2/https";
 
 import { trackServerEvent } from "../analytics/track_server_event";
 import {
+  completeDailyMissionIfExists,
+  logReminderScheduleError,
+} from "../notifications/daily_missions";
+import {
   applyLessonReward,
   GamificationState,
   initialGamification,
@@ -267,9 +271,24 @@ export const completeLesson = onCall(
         nextLessonId: advanceTo,
         score: stats.score,
         durationSeconds: stats.durationSeconds,
+        completedDate,
         ...next,
       };
     });
+
+    if (result.awarded && "completedDate" in result) {
+      try {
+        await completeDailyMissionIfExists(
+          uid,
+          childId,
+          result.completedDate,
+        );
+      } catch (error) {
+        // The reminder worker also rechecks today's completed summary, so a
+        // failed mission pointer update cannot produce a reminder after study.
+        logReminderScheduleError("daily_mission_complete_sync_failed", error);
+      }
+    }
 
     if (result.awarded) {
       trackServerEvent("lesson_completed", uid, {

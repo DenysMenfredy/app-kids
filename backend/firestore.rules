@@ -257,6 +257,12 @@ service cloud.firestore {
             && exists(/databases/$(database)/documents/users/$(uid)/children/$(childId));
           allow write: if false;
         }
+        match /dailyMissions/{localDate} {
+          // Server-owned daily mission and reminder source of truth (ADR 0027).
+          allow read: if isOwner(uid)
+            && exists(/databases/$(database)/documents/users/$(uid)/children/$(childId));
+          allow write: if false;
+        }
       }
 
       match /devices/{deviceId} {

@@ -3,6 +3,10 @@ import { HttpsError, onCall } from "firebase-functions/v2/https";
 
 import { mayCompleteLesson } from "../domain/lesson_completion";
 import { validTimezone } from "../domain/active_time";
+import {
+  logReminderScheduleError,
+  recordDailyMissionStarted,
+} from "../notifications/daily_missions";
 import { requireParentCanCollectChildData } from "../lib/parent_guard";
 import { db, paths } from "../lib/firestore";
 import { enforceAppCheck, requireAuth, requireString } from "../lib/guards";
@@ -115,6 +119,14 @@ export const startLessonSession = onCall(
         updatedAt: FieldValue.serverTimestamp(),
       });
     });
+
+    try {
+      await recordDailyMissionStarted(uid, childId, lessonId);
+    } catch (error) {
+      // Mission scheduling is auxiliary; a started lesson stays valid and the
+      // indexed sweep/revalidation still prevents any ineligible reminder.
+      logReminderScheduleError("daily_mission_start_sync_failed", error);
+    }
 
     return { sessionId: sessionRef.id };
   },

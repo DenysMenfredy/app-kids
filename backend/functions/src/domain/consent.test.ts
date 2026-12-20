@@ -6,6 +6,7 @@ import { describe, it } from "node:test";
 import {
   CONSENT_PURPOSES,
   CURRENT_CONSENT_TEXT_VERSION,
+  consentAllowsPurpose,
   consentRefusal,
   parseConsentPurposes,
   parseParentConsentInput,
@@ -102,6 +103,24 @@ describe("current-consent gate", () => {
       consentRefusal({ ...currentRecord, textVersion: "d07-placeholder-0" }, uid)
         ?.acceptedTextVersion,
       "d07-placeholder-0",
+    );
+  });
+
+  it("allows an optional purpose only when consent is current and the flag is true", () => {
+    assert.equal(consentAllowsPurpose(currentRecord, uid, "analytics"), true);
+    assert.equal(consentAllowsPurpose(currentRecord, uid, "notifications"), true);
+    assert.equal(consentAllowsPurpose(currentRecord, uid, "marketing"), false);
+    assert.equal(
+      consentAllowsPurpose({
+        ...currentRecord,
+        purposes: { ...currentRecord.purposes, analytics: false },
+      }, uid, "analytics"),
+      false,
+    );
+    assert.equal(consentAllowsPurpose(null, uid, "analytics"), false);
+    assert.equal(
+      consentAllowsPurpose({ ...currentRecord, textVersion: "old" }, uid, "analytics"),
+      false,
     );
   });
 
