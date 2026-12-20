@@ -56,7 +56,8 @@ jobs:
 
       - run: flutter pub get
 
-      # A release is the wrong place to discover a red test.
+      # A release is the wrong place to discover a red test or analyzer issue.
+      - run: flutter analyze
       - run: flutter test
 
       - name: Verify version matches tag
@@ -121,9 +122,35 @@ jobs:
           } >> android/key.properties
 
       - name: Build the app bundle (Play) and APK (testers)
+        env:
+          # Explicit opt-in for Crashlytics native mapping upload during the
+          # release build; local builds keep uploads off by default.
+          ORG_GRADLE_PROJECT_firebaseCrashlyticsUploadMapping: 'true'
         run: |
-          flutter build appbundle --release --dart-define-from-file=config/firebase.${APP_ENV}.json
-          flutter build apk --release --dart-define-from-file=config/firebase.${APP_ENV}.json
+          flutter build appbundle --release --obfuscate \
+            --split-debug-info=build/symbols/aab \
+            --dart-define-from-file=config/firebase.${APP_ENV}.json
+          flutter build apk --release --obfuscate \
+            --split-debug-info=build/symbols/apk \
+            --dart-define-from-file=config/firebase.${APP_ENV}.json
+
+      - name: Audit merged release manifest
+        run: |
+          dart tool/audit_android_manifest.dart \
+            --manifest=build/app/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml \
+            --release
+
+      - name: Verify signed AAB/APK and Flutter debug symbols
+        run: |
+          ./tool/verify_android_release.sh \
+            --aab=build/app/outputs/bundle/release/app-release.aab \
+            --apk=build/app/outputs/flutter-apk/app-release.apk
+          for dir in build/symbols/aab build/symbols/apk; do
+            if ! find "$dir" -maxdepth 1 -type f -name '*.symbols' | grep -q .; then
+              echo "::error::Nenhum símbolo Dart gerado em $dir."
+              exit 1
+            fi
+          done
 
       - uses: actions/upload-artifact@v4
         with:
@@ -131,6 +158,8 @@ jobs:
           path: |
             lele/build/app/outputs/bundle/release/app-release.aab
             lele/build/app/outputs/flutter-apk/app-release.apk
+            lele/build/symbols/aab/*.symbols
+            lele/build/symbols/apk/*.symbols
           retention-days: 14
 
       - uses: google-github-actions/auth@v2
@@ -138,6 +167,15 @@ jobs:
         with:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - name: Upload Flutter crash symbols to Crashlytics
+        if: inputs.distribute || startsWith(github.ref, 'refs/tags/')
+        run: |
+          app_id="$(jq -er '.FIREBASE_ANDROID_APP_ID' "config/firebase.${APP_ENV}.json")"
+          for dir in build/symbols/aab build/symbols/apk; do
+            npx --yes firebase-tools@13 crashlytics:symbols:upload \
+              --app="$app_id" "$dir"
+          done
 
       - name: Hand the build to the tester group
         if: inputs.distribute || startsWith(github.ref, 'refs/tags/')

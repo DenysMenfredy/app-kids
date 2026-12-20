@@ -1,3 +1,4 @@
+import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension
 import java.io.File
 import java.io.FileInputStream
 import java.util.Properties
@@ -72,6 +73,14 @@ android {
         release {
             if (hasCompleteReleaseKeystore) {
                 signingConfig = signingConfigs.getByName("release")
+            }
+            // Native mapping uploads are opt-in so local release builds never
+            // contact Crashlytics by accident. The release workflow enables
+            // this with ORG_GRADLE_PROJECT_firebaseCrashlyticsUploadMapping=true.
+            extensions.configure<CrashlyticsExtension>("firebaseCrashlytics") {
+                mappingFileUploadEnabled =
+                    (project.findProperty("firebaseCrashlyticsUploadMapping") as String?)
+                        ?.toBoolean() ?: false
             }
         }
     }
