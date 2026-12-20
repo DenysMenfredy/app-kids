@@ -237,6 +237,12 @@ class _NotificationSettingsState
                           }
                         },
                 ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Horário silencioso: não enviamos lembretes entre 21h e '
+                  '6h59 no fuso escolhido.',
+                  key: Key('quiet-hours-note'),
+                ),
                 const SizedBox(height: 16),
                 const Text(
                   'Marketing não é ativado por esta tela. Os envios automáticos dependem da configuração e publicação do serviço.',

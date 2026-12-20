@@ -175,6 +175,55 @@ void main() {
         'analytics': false,
       });
     });
+
+    test('only a current explicit notifications true allows reminders', () {
+      final allowed = parentConsentStatusFrom(
+        data: current()
+          ..['purposes'] = {
+            'notifications': true,
+            'marketing': false,
+            'analytics': false,
+          },
+        uid: 'parent-1',
+      );
+      expect(allowed.notificationsAllowed, isTrue);
+
+      final denied = parentConsentStatusFrom(data: current(), uid: 'parent-1');
+      expect(denied.notificationsAllowed, isFalse);
+
+      final outdated = parentConsentStatusFrom(
+        data: current()
+          ..['textVersion'] = 'd07-placeholder-v0'
+          ..['purposes'] = {
+            'notifications': true,
+            'marketing': false,
+            'analytics': false,
+          },
+        uid: 'parent-1',
+      );
+      expect(outdated.notificationsAllowed, isFalse);
+    });
+
+    test('preserves other purposes when changing notifications', () {
+      const status = ParentConsentStatus(
+        required: false,
+        purposes: {
+          'notifications': false,
+          'marketing': true,
+          'analytics': true,
+        },
+      );
+      expect(consentPurposesWithNotifications(status: status, enabled: true), {
+        'notifications': true,
+        'marketing': true,
+        'analytics': true,
+      });
+      expect(consentPurposesWithNotifications(status: status, enabled: false), {
+        'notifications': false,
+        'marketing': true,
+        'analytics': true,
+      });
+    });
   });
 
   group('consent refusal mapping', () {

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../../core/consent/parent_consent.dart';
 import '../../../core/firebase/firebase_providers.dart';
 import '../../../core/storage/local_storage.dart';
 import '../data/mobile_notification_platform.dart';
@@ -28,6 +29,12 @@ final notificationControllerProvider = Provider<NotificationController>((ref) {
             ref.read(functionsProvider),
           )
         : null,
+    consentService: AppConfig.useFirebase
+        ? ref.watch(parentConsentServiceProvider)
+        : null,
+    onConsentChanged: AppConfig.useFirebase
+        ? () => ref.invalidate(parentConsentStatusProvider)
+        : null,
     remoteEnabled: remote,
   );
   if (AppConfig.useFirebase) {
@@ -41,6 +48,10 @@ final notificationControllerProvider = Provider<NotificationController>((ref) {
   return controller;
 });
 
+class _NotificationConsentRequired implements Exception {
+  const _NotificationConsentRequired();
+}
+
 class NotificationController extends ChangeNotifier {
   NotificationController({
     required this.platform,
@@ -48,10 +59,14 @@ class NotificationController extends ChangeNotifier {
     required this.currentUid,
     required this.remoteEnabled,
     this.repository,
+    this.consentService,
+    this.onConsentChanged,
   });
 
   final NotificationPlatform platform;
   final NotificationRepository? repository;
+  final ParentConsentService? consentService;
+  final void Function()? onConsentChanged;
   final SharedPreferences prefs;
   final String? Function() currentUid;
   final bool remoteEnabled;
@@ -78,6 +93,8 @@ class NotificationController extends ChangeNotifier {
       notifyListeners();
       try {
         await operation();
+      } on _NotificationConsentRequired {
+        message = 'Aceite os termos atuais para ativar os avisos.';
       } catch (_) {
         message =
             'Não foi possível atualizar os avisos. Verifique a conexão e tente novamente.';
@@ -153,15 +170,48 @@ class NotificationController extends ChangeNotifier {
     registered = currentUid() == uid;
   }
 
+  /// Records the optional notifications purpose before enabling delivery.
+  ///
+  /// The server fails closed for reminders without this flag, so a failed
+  /// consent write must not leave the device looking opted in. Other purposes
+  /// (analytics, marketing) are preserved exactly as last stored.
+  Future<void> _ensureNotificationsConsent(String uid) async {
+    if (repository == null) return;
+    final service = consentService;
+    if (service == null) {
+      throw StateError('Serviço de consentimento indisponível.');
+    }
+    final status = await service.status();
+    if (currentUid() != uid) return;
+    if (status.required) throw const _NotificationConsentRequired();
+    if (status.notificationsAllowed) return;
+    await service.record(
+      purposes: consentPurposesWithNotifications(status: status, enabled: true),
+    );
+    if (!_disposed) onConsentChanged?.call();
+  }
+
+  bool _newlyEnabledCategory(NotificationPreferences next) =>
+      (next.dailyReminder && !preferences.dailyReminder) ||
+      (next.achievement && !preferences.achievement) ||
+      (next.weeklyReport && !preferences.weeklyReport) ||
+      (next.subscription && !preferences.subscription);
+
   Future<void> enable() => _run(() async {
     await _initialize();
     permitted = await platform.requestPermission();
-    await prefs.setBool(_enabledKey, permitted);
     if (!permitted) {
+      await prefs.setBool(_enabledKey, false);
       message =
           'Permissão não concedida. Você pode continuar usando o app e ativar os avisos nos ajustes do aparelho.';
       return;
     }
+    final uid = currentUid();
+    if (uid != null) {
+      await _ensureNotificationsConsent(uid);
+      if (currentUid() != uid) return;
+    }
+    await prefs.setBool(_enabledKey, true);
     await _register();
     message = localDemo
         ? 'Avisos permitidos. A demonstração é local neste ambiente.'
@@ -186,6 +236,10 @@ class NotificationController extends ChangeNotifier {
   Future<void> save(NotificationPreferences next) => _run(() async {
     final uid = currentUid();
     if (repository != null && uid != null) {
+      if (_newlyEnabledCategory(next)) {
+        await _ensureNotificationsConsent(uid);
+        if (currentUid() != uid) return;
+      }
       await repository!.save(uid, next);
       if (currentUid() != uid) return;
     } else {

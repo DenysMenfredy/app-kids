@@ -17,6 +17,7 @@ import '../../auth/application/auth_controller.dart';
 import '../../auth/presentation/apple_account_link_button.dart';
 import '../../learning/application/journey_provider.dart';
 import '../../learning/domain/learning_module.dart';
+import '../../missions/presentation/daily_mission_sync.dart';
 import '../../paywall/application/entitlement_provider.dart';
 import '../../session/application/child_provider.dart';
 import '../../session/application/parent_provider.dart';
@@ -89,6 +90,7 @@ class DashboardScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    const DailyMissionSync(),
                     Row(
                       children: [
                         Expanded(

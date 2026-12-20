@@ -68,17 +68,28 @@ const _publicRoutes = {'/', '/welcome', '/login', '/register'};
 /// showing generic failures, because every Firestore read behind it was
 /// denied. Demo mode has no accounts, so no gating applies there.
 String? _authRedirect(FirebaseAuth auth, GoRouterState state) {
-  final signedIn = auth.currentUser != null;
-  final location = state.matchedLocation;
+  return authRedirectFor(
+    signedIn: auth.currentUser != null,
+    requiresEmailVerification: _requiresEmailVerification(auth),
+    location: state.matchedLocation,
+    queryParameters: state.uri.queryParameters,
+  );
+}
 
+/// Pure form of the auth boundary, kept testable without Firebase.
+String? authRedirectFor({
+  required bool signedIn,
+  required bool requiresEmailVerification,
+  required String location,
+  Map<String, String> queryParameters = const {},
+}) {
   if (!signedIn) {
     return _publicRoutes.contains(location) ? null : '/login';
   }
-  if (location == '/profile-setup' && _requiresEmailVerification(auth)) {
-    final query = state.uri.queryParameters;
-    final next = query['edit'] == 'true'
+  if (location == '/profile-setup' && requiresEmailVerification) {
+    final next = queryParameters['edit'] == 'true'
         ? 'edit-child'
-        : query['new'] == 'true'
+        : queryParameters['new'] == 'true'
         ? 'add-child'
         : 'new-child';
     return Uri(
@@ -95,6 +106,11 @@ String? _authRedirect(FirebaseAuth auth, GoRouterState state) {
   if (location == '/') return '/dashboard';
   return null;
 }
+
+/// Where a notification tap should land. A signed-out parent goes through
+/// login first; after authentication the login flow opens the dashboard.
+String notificationOpenLocation({required bool signedIn}) =>
+    signedIn ? '/dashboard' : '/login';
 
 bool _requiresEmailVerification(FirebaseAuth auth) {
   final user = auth.currentUser;

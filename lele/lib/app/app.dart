@@ -6,11 +6,13 @@ import 'package:go_router/go_router.dart';
 import '../core/config/app_config.dart';
 import '../core/consent/parent_consent.dart';
 import '../core/crash_reporting/crash_reporting.dart';
+import '../core/firebase/firebase_providers.dart';
 import '../core/layout/adaptive_page.dart';
 import '../core/theme/app_theme.dart';
 import '../features/auth/presentation/parent_consent_gate.dart';
 import '../features/dashboard/application/weekly_learning_provider.dart';
 import '../features/lesson/application/lesson_session_controller.dart';
+import '../features/missions/application/daily_mission_providers.dart';
 import '../features/notifications/application/notification_controller.dart';
 import 'router/app_router.dart';
 
@@ -36,9 +38,16 @@ class _LeleAppState extends ConsumerState<LeleApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final notifications = ref.read(notificationControllerProvider);
-      notifications.onOpen = () => _router.goNamed(AppRoutes.dashboard);
+      notifications.onOpen = _openNotificationDestination;
       notifications.refresh();
     });
+  }
+
+  void _openNotificationDestination() {
+    final signedIn =
+        !AppConfig.useFirebase ||
+        ref.read(firebaseAuthProvider).currentUser != null;
+    _router.go(notificationOpenLocation(signedIn: signedIn));
   }
 
   void _routeChanged() {
@@ -57,6 +66,7 @@ class _LeleAppState extends ConsumerState<LeleApp> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       ref.invalidate(parentConsentStatusProvider);
       ref.invalidate(weeklyLearningQueryProvider);
+      ref.invalidate(ensureDailyMissionProvider);
       ref.read(notificationControllerProvider).refresh();
     }
   }
