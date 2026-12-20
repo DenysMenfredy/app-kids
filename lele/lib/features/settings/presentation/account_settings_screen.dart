@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/router/app_router.dart';
+import '../../../core/consent/parent_consent.dart';
+import '../../../core/crash_reporting/crash_reporting.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -30,8 +32,14 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
   bool _busy = false;
   bool _showReauth = false;
   String? _error;
+  bool _analyticsBusy = false;
+  String? _analyticsError;
   AccountDeletionResult? _pending;
   String? _requestId;
+
+  static const _crashSmokeEnabled = bool.fromEnvironment(
+    'CRASHLYTICS_SMOKE_CRASH',
+  );
 
   @override
   void dispose() {
@@ -257,6 +265,57 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
     await signOut();
   }
 
+  Future<void> _setCrashReporting(bool enabled) async {
+    if (_analyticsBusy) return;
+    final status = ref.read(parentConsentStatusProvider).asData?.value;
+    if (status == null || status.required) {
+      setState(
+        () => _analyticsError =
+            'Não foi possível carregar o consentimento atual. Tente novamente.',
+      );
+      return;
+    }
+    setState(() {
+      _analyticsBusy = true;
+      _analyticsError = null;
+    });
+    try {
+      await ref
+          .read(parentConsentServiceProvider)
+          .record(
+            purposes: consentPurposesWithAnalytics(
+              status: status,
+              enabled: enabled,
+            ),
+          );
+      if (!mounted) return;
+      ref.invalidate(parentConsentStatusProvider);
+      setState(() => _analyticsBusy = false);
+    } catch (error) {
+      logConsentFailure(error);
+      if (mounted) {
+        setState(() {
+          _analyticsBusy = false;
+          _analyticsError =
+              'Não foi possível salvar sua escolha. Verifique a conexão e tente novamente.';
+        });
+      }
+    }
+  }
+
+  void _triggerCrashSmokeTest() {
+    final started = ref
+        .read(crashReportingControllerProvider)
+        .crashForSmokeTest();
+    if (!started && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Ative os relatórios de erro antes do teste.'),
+        ),
+      );
+    }
+  }
+
   Future<void> _openStoreSubscriptions() async {
     final uri = defaultTargetPlatform == TargetPlatform.iOS
         ? Uri.parse('https://apps.apple.com/account/subscriptions')
@@ -280,6 +339,15 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final service = ref.watch(accountDeletionControllerProvider);
+    final crashSupported = ref.watch(crashReportingSupportedProvider);
+    final consentState = ref.watch(parentConsentStatusProvider);
+    final consent = consentState.asData?.value;
+    final analyticsEnabled = consent?.analyticsAllowed ?? false;
+    final canToggleAnalytics =
+        crashSupported &&
+        consent != null &&
+        !consent.required &&
+        !_analyticsBusy;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Configurações da conta'),
@@ -297,6 +365,72 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
               Text('Conta', style: AppTextStyles.sectionTitle),
               const SizedBox(height: AppSpacing.sm),
               Text(service.email!, style: AppTextStyles.body),
+              const SizedBox(height: AppSpacing.xl),
+            ],
+            if (crashSupported) ...[
+              Text(
+                'Privacidade e diagnóstico',
+                style: AppTextStyles.screenTitle,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                'Quando ativado, o app envia relatórios técnicos de falhas ao '
+                'Firebase Crashlytics: registro do erro, modelo do aparelho, '
+                'versão do Android e do app e identificadores técnicos da '
+                'instalação. Não enviamos nome, e-mail, dados da criança nem '
+                'identificadores dela. A coleta fica desligada até você ativar '
+                'aqui e pode ser desativada a qualquer momento.',
+                style: AppTextStyles.body.copyWith(height: 1.4),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              SwitchListTile(
+                key: const Key('crash-reporting-switch'),
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Enviar relatórios de erro'),
+                subtitle: Text(
+                  _analyticsBusy
+                      ? 'Salvando...'
+                      : consentState.isLoading
+                      ? 'Carregando...'
+                      : analyticsEnabled
+                      ? 'Ativado'
+                      : 'Desativado',
+                ),
+                value: analyticsEnabled,
+                onChanged: canToggleAnalytics ? _setCrashReporting : null,
+              ),
+              if (consentState.hasError ||
+                  consentState.hasValue && consent == null)
+                Text(
+                  'Não foi possível carregar o consentimento atual. A coleta '
+                  'permanece desligada.',
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.redDark,
+                  ),
+                ),
+              if (_analyticsError != null) ...[
+                const SizedBox(height: AppSpacing.sm),
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    _analyticsError!,
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: AppColors.redDark,
+                    ),
+                  ),
+                ),
+              ],
+              if (kDebugMode &&
+                  _crashSmokeEnabled &&
+                  analyticsEnabled &&
+                  !_analyticsBusy) ...[
+                const SizedBox(height: AppSpacing.sm),
+                OutlinedButton(
+                  key: const Key('crash-smoke-test'),
+                  onPressed: _triggerCrashSmokeTest,
+                  child: const Text('Disparar crash simbólico (debug)'),
+                ),
+              ],
               const SizedBox(height: AppSpacing.xl),
             ],
             Text('Excluir conta', style: AppTextStyles.screenTitle),

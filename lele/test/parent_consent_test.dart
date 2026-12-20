@@ -13,7 +13,7 @@ class _FakeConsentService implements ParentConsentService {
   bool failRecord = false;
 
   @override
-  Future<ParentConsentResult> record() async {
+  Future<ParentConsentResult> record({Map<String, bool>? purposes}) async {
     records++;
     if (failRecord) throw StateError('offline');
     return const ParentConsentResult(
@@ -58,6 +58,11 @@ void main() {
       'textVersion': currentConsentTextVersion,
       'uid': 'parent-1',
       'acceptedAt': DateTime.utc(2026, 11, 27),
+      'purposes': {
+        'notifications': false,
+        'marketing': false,
+        'analytics': false,
+      },
     };
 
     test('accepts a current record for the signed-in parent', () {
@@ -90,6 +95,85 @@ void main() {
         parentConsentStatusFrom(data: data, uid: 'parent-1').required,
         isTrue,
       );
+    });
+
+    test('rejects missing, extra or non-bool purposes', () {
+      for (final purposes in [
+        null,
+        {'notifications': false, 'marketing': false},
+        {
+          'notifications': false,
+          'marketing': false,
+          'analytics': true,
+          'x': true,
+        },
+        {'notifications': false, 'marketing': false, 'analytics': 'true'},
+      ]) {
+        final data = current()..['purposes'] = purposes;
+        final status = parentConsentStatusFrom(data: data, uid: 'parent-1');
+        expect(status.required, isTrue, reason: '$purposes');
+        expect(status.analyticsAllowed, isFalse, reason: '$purposes');
+      }
+    });
+
+    test('only a current explicit analytics true allows crash reporting', () {
+      final allowed = parentConsentStatusFrom(
+        data: current()
+          ..['purposes'] = {
+            'notifications': true,
+            'marketing': false,
+            'analytics': true,
+          },
+        uid: 'parent-1',
+      );
+      expect(allowed.required, isFalse);
+      expect(allowed.analyticsAllowed, isTrue);
+
+      final denied = parentConsentStatusFrom(data: current(), uid: 'parent-1');
+      expect(denied.required, isFalse);
+      expect(denied.analyticsAllowed, isFalse);
+
+      final outdated = parentConsentStatusFrom(
+        data: current()
+          ..['textVersion'] = 'd07-placeholder-v0'
+          ..['purposes'] = {
+            'notifications': false,
+            'marketing': false,
+            'analytics': true,
+          },
+        uid: 'parent-1',
+      );
+      expect(outdated.analyticsAllowed, isFalse);
+    });
+
+    test('preserves other purposes when changing analytics', () {
+      final status = parentConsentStatusFrom(
+        data: current()
+          ..['purposes'] = {
+            'notifications': true,
+            'marketing': true,
+            'analytics': false,
+          },
+        uid: 'parent-1',
+      );
+      expect(consentPurposesWithAnalytics(status: status, enabled: true), {
+        'notifications': true,
+        'marketing': true,
+        'analytics': true,
+      });
+      const enabled = ParentConsentStatus(
+        required: false,
+        purposes: {
+          'notifications': true,
+          'marketing': false,
+          'analytics': true,
+        },
+      );
+      expect(consentPurposesWithAnalytics(status: enabled, enabled: false), {
+        'notifications': true,
+        'marketing': false,
+        'analytics': false,
+      });
     });
   });
 
@@ -164,8 +248,50 @@ void main() {
           'origin': 'parent_app',
         });
         expect((await service.status()).required, isFalse);
+        expect((await service.status()).analyticsAllowed, isFalse);
       },
     );
+
+    test('records analytics opt-in and caches the recorded purposes', () async {
+      final calls = <Map<String, Object?>>[];
+      final service = FirebaseParentConsentService(
+        uid: () => 'parent-1',
+        recordTransport: (payload) async {
+          calls.add(payload);
+          return {
+            'ok': true,
+            'changed': true,
+            'textVersion': currentConsentTextVersion,
+          };
+        },
+        statusTransport: (_) async => fail('cache must win in this session'),
+      );
+      const purposes = {
+        'notifications': true,
+        'marketing': false,
+        'analytics': true,
+      };
+
+      await service.record(purposes: purposes);
+
+      expect(calls.single['purposes'], purposes);
+      final status = await service.status();
+      expect(status.required, isFalse);
+      expect(status.analyticsAllowed, isTrue);
+      expect(status.purposes, purposes);
+    });
+
+    test('rejects malformed purposes before calling the server', () async {
+      final service = FirebaseParentConsentService(
+        uid: () => 'parent-1',
+        recordTransport: (_) async => fail('must not call the server'),
+        statusTransport: (_) async => null,
+      );
+      await expectLater(
+        service.record(purposes: {'analytics': true}),
+        throwsArgumentError,
+      );
+    });
 
     test('reports a missing record as consent_required', () async {
       final service = FirebaseParentConsentService(
