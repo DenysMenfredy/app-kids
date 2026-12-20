@@ -51,6 +51,13 @@ class ParentConsentStatus {
       !required &&
       purposes.length == currentConsentPurposes.length &&
       purposes['analytics'] == true;
+
+  /// Optional reminders/notifications are allowed only by a current record
+  /// that explicitly opted in. The server rechecks the same flag before send.
+  bool get notificationsAllowed =>
+      !required &&
+      purposes.length == currentConsentPurposes.length &&
+      purposes['notifications'] == true;
 }
 
 /// Parses the server-owned purposes map, rejecting missing, extra or non-bool
@@ -104,6 +111,18 @@ Map<String, bool> consentPurposesWithAnalytics({
   final current = parentConsentPurposesFrom(status.purposes);
   final purposes = Map<String, bool>.from(current ?? currentConsentPurposes);
   purposes['analytics'] = enabled;
+  return purposes;
+}
+
+/// Builds the full purposes payload for reminder opt-in/out, preserving every
+/// other purpose from the current record and changing only notifications.
+Map<String, bool> consentPurposesWithNotifications({
+  required ParentConsentStatus status,
+  required bool enabled,
+}) {
+  final current = parentConsentPurposesFrom(status.purposes);
+  final purposes = Map<String, bool>.from(current ?? currentConsentPurposes);
+  purposes['notifications'] = enabled;
   return purposes;
 }
 

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lele/core/consent/parent_consent.dart';
 import 'package:lele/features/notifications/application/notification_controller.dart';
 import 'package:lele/features/notifications/domain/notification_ports.dart';
 import 'package:lele/features/notifications/domain/notification_preferences.dart';
@@ -57,12 +58,14 @@ class FakePlatform implements NotificationPlatform {
 class FakeRepository implements NotificationRepository {
   final registrations = <(String, Map<String, dynamic>)>[];
   final unregistrations = <String>[];
+  final savedUids = <String>[];
   bool failUnregister = false;
   NotificationPreferences stored = const NotificationPreferences();
   @override
   Future<NotificationPreferences> load(String uid) async => stored;
   @override
   Future<void> save(String uid, NotificationPreferences preferences) async {
+    savedUids.add(uid);
     stored = preferences;
   }
 
@@ -78,11 +81,49 @@ class FakeRepository implements NotificationRepository {
   }
 }
 
+class FakeConsentService implements ParentConsentService {
+  FakeConsentService({ParentConsentStatus? current})
+    : current =
+          current ??
+          const ParentConsentStatus(
+            required: false,
+            purposes: {
+              'notifications': false,
+              'marketing': true,
+              'analytics': true,
+            },
+          );
+
+  ParentConsentStatus current;
+  final records = <Map<String, bool>>[];
+  bool failRecord = false;
+  Completer<void>? recordGate;
+
+  @override
+  Future<ParentConsentResult> record({Map<String, bool>? purposes}) async {
+    final next = Map<String, bool>.from(purposes ?? currentConsentPurposes);
+    records.add(next);
+    final gate = recordGate;
+    if (gate != null) await gate.future;
+    if (failRecord) throw StateError('offline');
+    current = ParentConsentStatus(required: false, purposes: next);
+    return const ParentConsentResult(
+      changed: true,
+      textVersion: currentConsentTextVersion,
+    );
+  }
+
+  @override
+  Future<ParentConsentStatus> status() async => current;
+}
+
 void main() {
   late FakePlatform platform;
   late FakeRepository repository;
+  late FakeConsentService consent;
   late SharedPreferences prefs;
   late NotificationController controller;
+  late int consentChanges;
   String? uid;
 
   setUp(() async {
@@ -90,10 +131,14 @@ void main() {
     prefs = await SharedPreferences.getInstance();
     platform = FakePlatform();
     repository = FakeRepository();
+    consent = FakeConsentService();
+    consentChanges = 0;
     uid = 'parent-a';
     controller = NotificationController(
       platform: platform,
       repository: repository,
+      consentService: consent,
+      onConsentChanged: () => consentChanges++,
       prefs: prefs,
       currentUid: () => uid,
       remoteEnabled: true,
@@ -108,8 +153,108 @@ void main() {
     expect(controller.enabled, isFalse);
     expect(platform.tokens, 0);
     expect(platform.demos, 0);
+    expect(consent.records, isEmpty);
     expect(controller.message, contains('continua disponível'));
   });
+
+  test(
+    'opting into reminders records notifications and preserves purposes',
+    () async {
+      platform.permission = true;
+      await controller.enable();
+      expect(consent.records, [
+        {'notifications': true, 'marketing': true, 'analytics': true},
+      ]);
+      expect(consentChanges, 1);
+      expect(controller.enabled, isTrue);
+      expect(controller.registered, isTrue);
+    },
+  );
+
+  test(
+    'failed consent write keeps device off and never registers it',
+    () async {
+      platform.permission = true;
+      consent.failRecord = true;
+      await controller.enable();
+      expect(consent.records, [
+        {'notifications': true, 'marketing': true, 'analytics': true},
+      ]);
+      expect(controller.enabled, isFalse);
+      expect(controller.registered, isFalse);
+      expect(platform.tokens, 0);
+      expect(repository.registrations, isEmpty);
+      expect(
+        controller.message,
+        contains('Não foi possível atualizar os avisos'),
+      );
+    },
+  );
+
+  test(
+    'required base consent keeps reminders off with clear guidance',
+    () async {
+      platform.permission = true;
+      consent.current = const ParentConsentStatus(required: true);
+      await controller.enable();
+      expect(consent.records, isEmpty);
+      expect(controller.enabled, isFalse);
+      expect(platform.tokens, 0);
+      expect(controller.message, contains('Aceite os termos atuais'));
+    },
+  );
+
+  test(
+    'enabling a category records missing notifications consent first',
+    () async {
+      repository.stored = const NotificationPreferences(dailyReminder: false);
+      await controller.refresh();
+      await controller.save(
+        controller.preferences.copyWith(dailyReminder: true),
+      );
+      expect(consent.records, [
+        {'notifications': true, 'marketing': true, 'analytics': true},
+      ]);
+      expect(consentChanges, 1);
+      expect(repository.stored.dailyReminder, isTrue);
+      expect(repository.savedUids, ['parent-a']);
+    },
+  );
+
+  test(
+    'changing time or timezone alone does not record notification consent',
+    () async {
+      await controller.refresh();
+      await controller.save(
+        controller.preferences.copyWith(
+          preferredTime: '19:30',
+          timezone: 'America/Belem',
+        ),
+      );
+      expect(consent.records, isEmpty);
+      expect(repository.stored.preferredTime, '19:30');
+      expect(repository.stored.timezone, 'America/Belem');
+    },
+  );
+
+  test(
+    'account switch during consent write cannot save old preferences',
+    () async {
+      repository.stored = const NotificationPreferences(dailyReminder: false);
+      await controller.refresh();
+      consent.recordGate = Completer<void>();
+      final saving = controller.save(
+        controller.preferences.copyWith(dailyReminder: true),
+      );
+      while (consent.records.isEmpty) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      uid = 'parent-b';
+      consent.recordGate!.complete();
+      await saving;
+      expect(repository.savedUids, isEmpty);
+    },
+  );
 
   test(
     'demo mode shows a native demo without requesting an FCM token',
@@ -185,6 +330,7 @@ void main() {
       expect(repository.stored.preferredTime, '19:30');
       expect(repository.stored.toMap()['marketing'], isFalse);
       expect(platform.tokens, 0);
+      expect(consent.records, isEmpty);
     },
   );
 
@@ -202,7 +348,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Não testa o envio remoto'), findsOneWidget);
     await tester.tap(find.text('Ativar avisos neste aparelho'));
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
     await tester.pumpAndSettle();
     expect(controller.message, contains('Você pode continuar usando o app'));
     await tester.scrollUntilVisible(
@@ -213,6 +361,11 @@ void main() {
       find.textContaining('Você pode continuar usando o app'),
       findsOneWidget,
     );
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('quiet-hours-note')),
+      200,
+    );
+    expect(find.textContaining('21h e 6h59'), findsOneWidget);
     expect(platform.tokens, 0);
   });
 }
