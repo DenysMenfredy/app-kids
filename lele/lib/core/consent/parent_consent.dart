@@ -26,19 +26,45 @@ const currentConsentPurposes = <String, bool>{
 };
 
 /// What the signed-in parent still needs to do before child data can be
-/// written.
+/// written, plus the optional purposes they currently allow.
 class ParentConsentStatus {
   const ParentConsentStatus({
     required this.required,
     this.acceptedVersion,
     this.requiredVersion = currentConsentTextVersion,
+    this.purposes = const <String, bool>{},
   });
 
-  static const granted = ParentConsentStatus(required: false);
+  static const granted = ParentConsentStatus(
+    required: false,
+    purposes: currentConsentPurposes,
+  );
 
   final bool required;
   final String? acceptedVersion;
   final String requiredVersion;
+  final Map<String, bool> purposes;
+
+  /// Optional crash reporting/analytics is allowed only by a current record
+  /// that explicitly opted in. A missing, malformed or outdated record is off.
+  bool get analyticsAllowed =>
+      !required &&
+      purposes.length == currentConsentPurposes.length &&
+      purposes['analytics'] == true;
+}
+
+/// Parses the server-owned purposes map, rejecting missing, extra or non-bool
+/// entries so the client matches the backend's strict validation.
+Map<String, bool>? parentConsentPurposesFrom(Object? value) {
+  if (value is! Map) return null;
+  if (value.length != currentConsentPurposes.length) return null;
+  final purposes = <String, bool>{};
+  for (final key in currentConsentPurposes.keys) {
+    final entry = value[key];
+    if (entry is! bool) return null;
+    purposes[key] = entry;
+  }
+  return purposes;
 }
 
 /// Pure mapping from the server-owned consent document.
@@ -53,16 +79,32 @@ ParentConsentStatus parentConsentStatusFrom({
   final acceptedVersion = data['textVersion'];
   final versionMatches =
       acceptedVersion is String && acceptedVersion == currentConsentTextVersion;
+  final purposes = parentConsentPurposesFrom(data['purposes']);
   final valid =
       versionMatches &&
+      purposes != null &&
       data['schemaVersion'] == 1 &&
       data['uid'] == uid &&
       data['acceptedAt'] != null;
-  if (valid) return const ParentConsentStatus(required: false);
+  if (valid) {
+    return ParentConsentStatus(required: false, purposes: purposes);
+  }
   return ParentConsentStatus(
     required: true,
     acceptedVersion: acceptedVersion is String ? acceptedVersion : null,
   );
+}
+
+/// Builds the full purposes payload for a consent change, preserving every
+/// other purpose from the current record and changing only analytics.
+Map<String, bool> consentPurposesWithAnalytics({
+  required ParentConsentStatus status,
+  required bool enabled,
+}) {
+  final current = parentConsentPurposesFrom(status.purposes);
+  final purposes = Map<String, bool>.from(current ?? currentConsentPurposes);
+  purposes['analytics'] = enabled;
+  return purposes;
 }
 
 /// True when a callable refused because child data needs current consent.
@@ -99,7 +141,7 @@ typedef ConsentStatusTransport =
     Future<Map<String, Object?>?> Function(String uid);
 
 abstract interface class ParentConsentService {
-  Future<ParentConsentResult> record();
+  Future<ParentConsentResult> record({Map<String, bool>? purposes});
 
   Future<ParentConsentStatus> status();
 }
@@ -110,10 +152,11 @@ class NoopParentConsentService implements ParentConsentService {
   const NoopParentConsentService();
 
   @override
-  Future<ParentConsentResult> record() async => const ParentConsentResult(
-    changed: false,
-    textVersion: currentConsentTextVersion,
-  );
+  Future<ParentConsentResult> record({Map<String, bool>? purposes}) async =>
+      const ParentConsentResult(
+        changed: false,
+        textVersion: currentConsentTextVersion,
+      );
 
   @override
   Future<ParentConsentStatus> status() async => ParentConsentStatus.granted;
@@ -132,17 +175,24 @@ class FirebaseParentConsentService implements ParentConsentService {
 
   /// Avoids a second read right after a successful write in the same session.
   String? _recordedUid;
+  ParentConsentStatus? _recordedStatus;
 
   @override
-  Future<ParentConsentResult> record() async {
+  Future<ParentConsentResult> record({Map<String, bool>? purposes}) async {
     final currentUid = uid();
     if (currentUid == null) {
       throw StateError('A parent must be signed in.');
     }
+    final normalized = parentConsentPurposesFrom(
+      purposes ?? currentConsentPurposes,
+    );
+    if (normalized == null) {
+      throw ArgumentError.value(purposes, 'purposes');
+    }
 
     final response = await recordTransport({
       'textVersion': currentConsentTextVersion,
-      'purposes': Map<String, bool>.from(currentConsentPurposes),
+      'purposes': normalized,
       'origin': consentOrigin,
     });
     if (response == null || response['ok'] != true) {
@@ -154,6 +204,9 @@ class FirebaseParentConsentService implements ParentConsentService {
       throw StateError('recordParentConsent returned an invalid response.');
     }
     _recordedUid = currentUid;
+    _recordedStatus = version == currentConsentTextVersion
+        ? ParentConsentStatus(required: false, purposes: normalized)
+        : ParentConsentStatus(required: true, acceptedVersion: version);
     return ParentConsentResult(changed: changed, textVersion: version);
   }
 
@@ -161,14 +214,21 @@ class FirebaseParentConsentService implements ParentConsentService {
   Future<ParentConsentStatus> status() async {
     final currentUid = uid();
     if (currentUid == null) return ParentConsentStatus.granted;
-    if (_recordedUid == currentUid) return ParentConsentStatus.granted;
+    if (_recordedUid == currentUid) {
+      return _recordedStatus ??
+          const ParentConsentStatus(
+            required: false,
+            purposes: currentConsentPurposes,
+          );
+    }
     try {
       final data = await statusTransport(currentUid);
       return parentConsentStatusFrom(data: data, uid: currentUid);
     } on FirebaseException catch (error) {
       // Rules from before T08a deny this path and a transient offline read
       // cannot be treated as missing consent. Both cases keep the app usable;
-      // the gated callables still fail closed on the server.
+      // the gated callables still fail closed on the server. Optional
+      // purposes stay false so crash reporting never turns on without proof.
       if (error.code == 'permission-denied' || error.code == 'unavailable') {
         return ParentConsentStatus.granted;
       }
