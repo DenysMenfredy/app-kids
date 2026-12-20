@@ -56,6 +56,8 @@ parent, and checked again before every path that creates child data.
    does not consult the `analytics` purpose yet; PR14 owns collection
    eligibility and must wire this record before analytics can be described as
    consent-based. This ADR does not approve or enable that collection.
+   (Update: T19 server wires this in ADR 0028; server events now fail closed
+   unless current consent has `purposes.analytics: true`.)
 7. Existing accounts without a current record are not backfilled with assumed
    consent. Their child-data writes fail closed until the parent accepts the
    current version. No child data is deleted by this ADR.

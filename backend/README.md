@@ -29,7 +29,7 @@ backend/
 │       ├── account/           # deletion request + durable worker (ADR 0022/0023)
 │       ├── learning/          # sessions, scored attempts, completion,
 │       │                      # updateProgress, submitAssessment
-│       ├── analytics/         # trackServerEvent → structured logs → BigQuery
+│       ├── analytics/         # consent-gated trackServerEvent → structured logs → BigQuery
 │       └── admin/             # setUserRole (custom claims), manageContent
 ├── dev.sh                     # run the whole backend on emulators
 ├── smoke.sh                   # end-to-end check against those emulators
@@ -308,6 +308,9 @@ APP_CHECK_DEBUG_TOKEN=... npm run smoke:dev -- --project letrando-dev-app
 
 # Durable deletion worker smoke (Auth + Firestore + Storage emulators):
 # STORAGE_EMULATOR_HOST=http://127.0.0.1:9190 npm run test:deletion:smoke
+
+# Server analytics consent gate (Firestore emulator only):
+# FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 npm run test:analytics-consent:smoke
 
 # F2 isolation between two synthetic families (Auth + Firestore + Functions + seed):
 # SMOKE_FUNCTIONS_HOST=127.0.0.1:5001 npm run test:isolation:smoke
