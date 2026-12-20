@@ -17,6 +17,8 @@
     "test:notifications:smoke": "node scripts/notifications_smoke.mjs",
     "test:daily-missions:smoke": "node scripts/daily_missions_smoke.mjs",
     "test:analytics-consent:smoke": "node scripts/analytics_consent_smoke.mjs",
+    "test:backup-restore:drill": "node scripts/backup_restore_smoke.mjs",
+    "alerts:check": "node scripts/alert_catalog.mjs",
     "test:deletion:smoke": "node scripts/deletion_worker_smoke.mjs",
     "test:isolation:smoke": "node scripts/isolation_smoke.mjs",
     "test:primary-migration:smoke": "node scripts/primary_migration_smoke.mjs",

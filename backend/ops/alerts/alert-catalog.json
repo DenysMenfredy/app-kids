@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "environmentNote": "Project IDs ativos: letrando-dev-app, letrando-staging-app, letrando-production. Alertas de nuvem exigem credenciais/owner e canal de notificacao; este catalogo e validado localmente sem rede.",
+  "alerts": [
+    {
+      "id": "cloud_functions_errors",
+      "name": "Erros em Cloud Functions",
+      "severity": "critical",
+      "signal": "Cloud Logging: severity>=ERROR em resource.type=cloud_function",
+      "condition": ">= 1 erro em janela de 5 minutos",
+      "owner": "Backend / CTO de plantao",
+      "runbookAction": "Identificar funcao e commit, conferir logs estruturados sem PII, pausar deploy e fazer rollback para o ultimo commit verde se correlacionado.",
+      "cloudSetup": "Log-based metric + Cloud Monitoring alert policy + notification channel (requer owner/credenciais)."
+    },
+    {
+      "id": "scheduler_jobs_failed",
+      "name": "Falha em jobs agendados",
+      "severity": "critical",
+      "signal": "Cloud Scheduler status!=OK ou erro de invocacao das funcoes agendadas",
+      "condition": ">= 1 falha em 15 minutos",
+      "owner": "Backend",
+      "runbookAction": "Verificar os 2 jobs por ambiente (sendDailyReminders e processAccountDeletions), fila scheduledNotifications e logs; executar manualmente apos correcao.",
+      "cloudSetup": "Cloud Monitoring alert para Cloud Scheduler/Cloud Functions; confirmar nomes dos jobs com gcloud scheduler jobs list (requer credenciais)."
+    },
+    {
+      "id": "reminder_worker_failures",
+      "name": "Falhas do worker de lembretes",
+      "severity": "warning",
+      "signal": "Cloud Logging: daily_reminder_job_crashed, daily_reminder_send_failed ou daily_reminder_expired",
+      "condition": ">= 5 eventos em 15 minutos ou qualquer job_crashed",
+      "owner": "Backend",
+      "runbookAction": "Checar consentimento/preferencias, FCM/App Check, tentativas e janela; confirmar que nenhum lembrete foi enviado fora da janela e que jobs expirados estao limitados.",
+      "cloudSetup": "Log-based metric/alert policy no Cloud Monitoring (requer credenciais)."
+    },
+    {
+      "id": "deletion_worker_failures",
+      "name": "Falhas do worker de exclusao",
+      "severity": "critical",
+      "signal": "Cloud Logging: account_deletion_failed ou account_deletion_job_crashed",
+      "condition": ">= 1 evento em 15 minutos",
+      "owner": "Backend",
+      "runbookAction": "Inspecionar tombstone users/{uid}/deletion/current (sem expor PII), verificar Auth/Storage/Firestore e retry/backoff; nunca reabrir a conta ou reter dados alem do placeholder financeiro D07.",
+      "cloudSetup": "Log-based metric/alert policy no Cloud Monitoring (requer credenciais)."
+    },
+    {
+      "id": "app_check_failures",
+      "name": "Aumento de falhas do App Check",
+      "severity": "warning",
+      "signal": "Cloud Logging/metricas App Check: 401/UNAUTHENTICATED por App Check ou provider negado",
+      "condition": ">= 5 falhas em 10 minutos (ou aumento > 3x da linha de base)",
+      "owner": "Backend / Mobile",
+      "runbookAction": "Conferir registro do app dev/prod, debug token apenas em dev, Play Integrity/SHA-256 e build distribuido; nao desabilitar enforcement como contorno.",
+      "cloudSetup": "Alerta no Cloud Monitoring/App Check metrics + notification channel (requer credenciais)."
+    },
+    {
+      "id": "firestore_storage_errors",
+      "name": "Erros de Firestore/Storage",
+      "severity": "warning",
+      "signal": "Cloud Logging: erros 5xx/DEADLINE_EXCEEDED/PERMISSION_DENIED inesperados em Firestore/Storage",
+      "condition": ">= 5 erros em 10 minutos",
+      "owner": "Backend",
+      "runbookAction": "Verificar regras/indices deployados, quotas e indisponibilidade regional; rollback de rules/indexes se correlacionado ao deploy.",
+      "cloudSetup": "Alert policy baseada em logs/metricas do Firestore/Storage (requer credenciais)."
+    },
+    {
+      "id": "backup_failed",
+      "name": "Falha no backup/exportacao",
+      "severity": "critical",
+      "signal": "Job de backup/exportacao do Firestore ou copia de Storage sem sucesso",
+      "condition": ">= 1 falha ou ausencia de backup diario na janela de 24h",
+      "owner": "Backend / CTO",
+      "runbookAction": "Conferir bucket/IAM/retencao e executar exportacao manual; registrar RPO/RTO e nao apagar o ultimo backup valido.",
+      "cloudSetup": "Depende de decidir backup gerenciado x exportacao agendada, bucket e retencao D07/custo; alerta no Cloud Monitoring (requer credenciais e decisao owner)."
+    },
+    {
+      "id": "billing_budget",
+      "name": "Orcamento e custos",
+      "severity": "warning",
+      "signal": "Billing budget da conta corporativa (50%, 80%, 100% do teto aprovado)",
+      "condition": "limiares definidos pelo founder; alerta nao corta gasto automaticamente",
+      "owner": "Founder / CTO",
+      "runbookAction": "Revisar custos por projeto/servico, jobs agendados e Artifact Registry; acionar o founder ao aproximar o teto. Billing so e vinculado apos confirmacao do founder.",
+      "cloudSetup": "Billing budget + alertas por e-mail no console de billing (requer owner/founder; sem credenciais no repo)."
+    }
+  ]
+}

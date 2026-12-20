@@ -11,6 +11,12 @@ payment credentials/data must not be used during development.
 > antigos `letrando-dev`/`letrando-staging` (conta pessoal) ficaram históricos.
 > Os comandos abaixo já usam os IDs novos; billing/Blaze ainda não foi vinculado
 > nesta data. Bootstrap completo: `Shared/plans/cto-cloud-bootstrap-runbook-2026-12-19.md`.
+> Revisão T20 (19/12/2026): o workflow valida o inventário de funções antes do
+> deploy; são **2 jobs agendados por ambiente** (`sendDailyReminders` e
+> `processAccountDeletions`), e o inventário offline (`npm run inventory:mvp`)
+> falha se essa contagem mudar. Backup, restore isolado, alertas e o que ainda
+> depende de credenciais estão em `backup-restore-alerts-runbook.md`. Nenhum
+> deploy, billing ou console foi executado por essa revisão.
 
 The deploy workflow is manual (`workflow_dispatch`), uses GitHub Environments
 for approval, and authenticates to GCP with Workload Identity Federation. No
@@ -18,7 +24,9 @@ service-account JSON key is stored in GitHub or in the repository.
 
 ## What the workflow does
 
-1. Builds and tests `backend/functions`, then runs the Security Rules tests.
+1. Builds and tests `backend/functions`, runs the offline functions/jobs
+   inventory (asserts 2 scheduled jobs per environment), then runs the Security
+   Rules tests.
 2. Fails early if the selected GitHub Environment has no
    `GCP_WORKLOAD_IDENTITY_PROVIDER` or `GCP_DEPLOY_SERVICE_ACCOUNT`.
 3. Deploys `firestore:rules`, `firestore:indexes`, `storage` and `functions`
@@ -200,6 +208,13 @@ profile twice with the same `requestId`, checks that a request without App Check
 is rejected, and removes the synthetic account and every document under it. It
 refuses anything except `letrando-dev-app` and `letrando-staging-app`, and its JSON
 evidence contains no email, UID or token.
+
+## Backup, restore and alerts before real use
+
+Follow `backup-restore-alerts-runbook.md` (T20). Local emulator rehearsal and
+alert-catalog validation are done; cloud backup/export, isolated restore drill,
+alert delivery proof, D07 retention and budget alerts still require owner
+credentials/decisions and are not claimed by this runbook.
 
 ## Evidence to attach to the G1 record
 
