@@ -375,5 +375,7 @@ does not claim a deploy.
 | `google-github-actions/auth` permission/attribute error | WIF provider, repository condition or `workloadIdentityUser` binding is wrong. |
 | Callable returns `401 UNAUTHENTICATED` | App Check header missing, debug token not registered for this Android app, or token expired. |
 | `createChildProfile` fails with `FAILED_PRECONDITION` | The synthetic user is not email-verified; the script sets it, so check for a stale token. |
+| `Quota exceeded for total allowable CPU` | New projects have 20 vCPU per region and creating all functions at once exceeds it. The workflow retries up to 3 times; if it still fails, wait a few minutes and run it again. |
+| `Permission denied while using the Eventarc Service Agent` or `gcf-artifacts not found` | First deploy only: Google is still creating the agent/repository. The retry covers it. |
 | Seed stops with “Refusing to seed a production project” | Expected; production content goes through `manageContent`. |
 | Smoke cleanup error | The script deletes Auth first, then `users/{uid}`; re-run it and inspect the Auth/Firestore records for the synthetic `@example.test` account only. |

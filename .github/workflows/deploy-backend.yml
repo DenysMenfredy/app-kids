@@ -101,11 +101,25 @@ jobs:
 
       - name: Deploy rules, indexes, storage and functions
         working-directory: backend
+        # Creating every function at once briefly needs more CPU than a new
+        # project's regional quota (20 vCPU), and a first deploy races with
+        # Google's own permission propagation. The CLI skips functions already
+        # deployed with the same code, so a retry only touches what is missing.
         run: |
-          npx --yes firebase-tools@13 deploy \
-            --only firestore:rules,firestore:indexes,storage,functions \
-            --project "$FIREBASE_PROJECT" \
-            --non-interactive
+          for attempt in 1 2 3; do
+            if npx --yes firebase-tools@13 deploy \
+              --only firestore:rules,firestore:indexes,storage,functions \
+              --project "$FIREBASE_PROJECT" \
+              --non-interactive; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "::warning::Deploy attempt $attempt failed; retrying the missing pieces in 2 minutes."
+              sleep 120
+            fi
+          done
+          echo "::error::The deploy failed 3 times; see the attempts above."
+          exit 1
 
       # Content is configuration, not code (spec §5). The seed script uses
       # stable document IDs and merge/overwrite writes, so a re-run converges
