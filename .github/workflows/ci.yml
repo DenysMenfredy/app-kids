@@ -70,6 +70,16 @@ jobs:
           --dart-define=USE_EMULATOR=true
       - name: Verify static web shell, manifest, service worker and Hosting headers
         run: node ../backend/scripts/verify_web_build.mjs build/web
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: backend/.nvmrc
+      - name: Smoke test web app in headless Chrome against Hosting emulator
+        working-directory: .
+        run: |
+          npx --yes firebase-tools@13.35.1 emulators:exec \
+            --config backend/firebase.json \
+            --only hosting --project demo-letrando \
+            "node backend/scripts/smoke_web_preview.mjs http://127.0.0.1:5000/ /tmp/letrando-web-smoke.png"
 
   functions:
     name: Cloud Functions

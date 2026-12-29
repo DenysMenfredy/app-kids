@@ -137,8 +137,38 @@ for (const directive of [
 ]) {
   assert.ok(cspValue.includes(directive), `CSP sem ${directive}`);
 }
-assert.ok(!/script-src[^;]*\*/.test(cspValue), "script-src da CSP não deve usar curinga");
-assert.ok(!/script-src[^;]*unsafe-eval/.test(cspValue), "script-src da CSP não deve usar unsafe-eval");
+const cspDirectives = new Map(
+  cspValue
+    .split(";")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => {
+      const [name, ...tokens] = part.split(/\s+/);
+      return [name, tokens];
+    }),
+);
+const scriptSrc = cspDirectives.get("script-src") ?? [];
+const connectSrc = cspDirectives.get("connect-src") ?? [];
+assert.ok(
+  scriptSrc.includes("'wasm-unsafe-eval'"),
+  "script-src da CSP deve permitir 'wasm-unsafe-eval' para o CanvasKit (WebAssembly)",
+);
+assert.ok(
+  !scriptSrc.includes("'unsafe-eval'"),
+  "script-src da CSP não deve permitir 'unsafe-eval'",
+);
+assert.ok(
+  !scriptSrc.includes("'unsafe-inline'"),
+  "script-src da CSP não deve permitir 'unsafe-inline'",
+);
+assert.ok(
+  !scriptSrc.some((token) => token.includes("*")),
+  "script-src da CSP não deve usar curinga",
+);
+assert.ok(
+  connectSrc.includes("https://fonts.gstatic.com"),
+  "connect-src da CSP deve permitir https://fonts.gstatic.com para as fontes do Flutter",
+);
 
 for (const [key, expected] of [
   ["Strict-Transport-Security", /max-age=\d+/],

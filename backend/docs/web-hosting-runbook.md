@@ -19,9 +19,21 @@ autorização explícita do founder (ADR 0029 e `docs/planning/plano-web-pwa.md`
     (`www.gstatic.com`), reCAPTCHA/App Check (`www.google.com`,
     `www.recaptcha.net`), Google Identity e endpoints Firebase
     (`*.googleapis.com`, `*.cloudfunctions.net`, `*.run.app`); `frame-ancestors
-    'none'`, `object-src 'none'`, `base-uri 'self'`, sem `unsafe-eval` em
-    `script-src`; HSTS, `X-Content-Type-Options`, `Referrer-Policy`,
-    `Permissions-Policy`, `X-Frame-Options` e `Cross-Origin-Opener-Policy`.
+    'none'`, `object-src 'none'`, `base-uri 'self'`, sem `'unsafe-eval'` nem
+    `'unsafe-inline'` em `script-src`; HSTS, `X-Content-Type-Options`,
+    `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options` e
+    `Cross-Origin-Opener-Policy`.
+  - CanvasKit usa WebAssembly, então `script-src` permite
+    `'wasm-unsafe-eval'` (sem liberar `'unsafe-eval'`); as fontes de fallback do
+    Flutter buscam `https://fonts.gstatic.com` via fetch, por isso a origem está
+    em `connect-src` além de `font-src`.
+  - O SDK web do FlutterFire injeta scripts inline de bootstrap para carregar
+    cada módulo Firebase (`firebase_core`, `firestore`, `functions`,
+    `app_check`, `auth`, `messaging`) a partir de `www.gstatic.com`. Para manter
+    `'unsafe-inline'` fora da CSP, `script-src` traz os hashes SHA-256 exatos
+    desses scripts (Firebase JS SDK 12.19.0). Ao atualizar a versão do Firebase
+    JS SDK/FlutterFire ou adicionar um serviço Firebase web, atualize esses
+    hashes; o smoke em Chrome do CI falha até a CSP ser ajustada.
   - A CSP inclui loopback (`http://localhost:*`, `http://127.0.0.1:*`) em
     `connect-src` apenas para o preview local com emuladores; revisar a CSP
     por ambiente em F1 antes de publicar.
@@ -74,7 +86,34 @@ autorização explícita do founder (ADR 0029 e `docs/planning/plano-web-pwa.md`
 
    O script aceita manifest `manifest.json` ou `manifest.webmanifest` e
    service worker `sw.js`, `flutter_service_worker.js` ou `service_worker.js`,
-   para não conflitar com a entrega de shell/PWA do Mobile.
+   para não conflitar com a entrega de shell/PWA do Mobile. Ele exige
+   `'wasm-unsafe-eval'` e `https://fonts.gstatic.com` em `connect-src`, e proíbe
+   `'unsafe-eval'`, `'unsafe-inline'` e curinga em `script-src`.
+
+5. Smoke em Chrome headless contra o preview (o mesmo usado no job `Flutter web`
+   do CI). Requer Chrome/Chromium e Node 22+; valida que o CanvasKit/Flutter
+   realmente inicializam (canvas renderizado e screenshot não branco), sem
+   violações de CSP nem erros de console/exceções:
+
+   ```sh
+   # com o Hosting emulator já rodando em outro terminal
+   node backend/scripts/smoke_web_preview.mjs \
+     http://127.0.0.1:5000/ /tmp/letrando-web-smoke.png
+   ```
+
+   Ou de forma autocontida (sobe o emulador, roda o smoke e encerra):
+
+   ```sh
+   npx --yes firebase-tools@13.35.1 emulators:exec \
+     --config backend/firebase.json --only hosting --project demo-letrando \
+     "node backend/scripts/smoke_web_preview.mjs http://127.0.0.1:5000/ /tmp/letrando-web-smoke.png"
+   ```
+
+   Esperado: JSON com `ok: true`, `title: "Lelê"`, canvas com largura/altura
+   positivas, screenshot acima de 10 KB e contadores de CSP/exceções/erros em
+   zero. Um erro de CSP (por exemplo `WebAssembly.compileStreaming` ou
+   `fonts.gstatic.com`) aparece no console e derruba o smoke com screenshot
+   branco.
 
 ### CORS das callables no preview local
 
@@ -107,7 +146,9 @@ Pré-requisitos antes de qualquer deploy de Hosting:
    públicos de ambiente do app; segredos nunca entram no repositório.
 3. Configurar `WEB_ALLOWED_ORIGINS` por ambiente com as origens públicas de
    Hosting aprovadas (sem curinga).
-4. Confirmar os headers/CSP e o preview local verdes em `docs/evidence/web/`.
+4. Confirmar os headers/CSP, o smoke em Chrome headless e o preview local
+   verdes em `docs/evidence/web/` (incluindo a compatibilidade dos hashes de
+   bootstrap do FlutterFire com a versão do Firebase JS SDK do build).
 
 Passos previstos para F1 (quando liberados pelo founder):
 
@@ -141,6 +182,6 @@ releases antes). Não apagar dados/Rules como rollback.
 ## Evidência local
 
 A evidência desta fundação (testes de CORS, Rules, build web, checagens
-estáticas e preview do emulador de Hosting) fica em
+estáticas, preview do emulador de Hosting e smoke em Chrome headless) fica em
 `docs/evidence/web/f0-backend-foundation-2026-12-29.md`, sem PII nem
 segredos. Nenhum deploy, billing, console ou site foi tocado.

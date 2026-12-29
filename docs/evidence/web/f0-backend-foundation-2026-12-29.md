@@ -137,14 +137,26 @@ O script valida arquivos essenciais, referência ao manifest/bootstrap no
 e maskable), existência de service worker, bloco `hosting`/rewrite SPA,
 headers de segurança/CSP e cache. Aceita `manifest.json`/`manifest.webmanifest`
 e `sw.js`/`flutter_service_worker.js`/`service_worker.js` para integrar com o
-shell customizado do Mobile sem conflito.
+shell customizado do Mobile sem conflito. Na CSP, exige `'wasm-unsafe-eval'`
+(CanvasKit/WebAssembly) e `https://fonts.gstatic.com` em `connect-src`, e proíbe
+`'unsafe-eval'`, `'unsafe-inline'` e curinga em `script-src`.
 
 ## 4. Preview local do Firebase Hosting (emulador, sem deploy)
 
 `backend/firebase.json` aponta `hosting.public` para `../lele/build/web`, com
 rewrite SPA para `/index.html`, headers de cache/segurança e CSP inicial
-compatível com Firebase JS SDK/reCAPTCHA (sem `unsafe-eval`, sem curinga em
-`script-src`, `frame-ancestors 'none'`, `object-src 'none'`).
+compatível com Firebase JS SDK/reCAPTCHA (`frame-ancestors 'none'`,
+`object-src 'none'`). O CanvasKit usa WebAssembly, então `script-src` inclui
+`'wasm-unsafe-eval'` mantendo `'unsafe-eval'` proibido; as fontes de fallback do
+Flutter buscam `https://fonts.gstatic.com` via fetch, então a origem está em
+`connect-src` (além de `font-src`). O SDK web do FlutterFire injeta scripts
+inline de bootstrap para carregar os módulos Firebase a partir de
+`www.gstatic.com`; para manter `'unsafe-inline'` fora da CSP, `script-src`
+traz os hashes SHA-256 exatos desses scripts (Firebase JS SDK 12.19.0:
+`firebase_core`, `firebase_firestore`, `firebase_functions`,
+`firebase_app_check`, `firebase_auth`, `firebase_messaging`). Ao atualizar a
+versão do Firebase JS SDK/FlutterFire ou adicionar serviço web, os hashes
+precisam ser revistos; o smoke em Chrome do CI falha até a CSP ser ajustada.
 
 Comando (em `backend`, sem credenciais; projeto descartável):
 
@@ -173,6 +185,57 @@ Também conferido que `/` e `/index.html` devolvem o mesmo corpo (`cmp` OK) e
 que `/rota/spa/exemplo` devolve o `index.html` de teste (título `lele` do build
 demo/emulador). O emulador foi encerrado após a verificação.
 
+### Smoke em Chrome headless (build real inicializando)
+
+Os `curl` acima validam headers, mas não executam o app. O script
+`backend/scripts/smoke_web_preview.mjs` abre o build real no Chrome headless
+via DevTools Protocol contra o preview do Hosting, aguarda `flutter-view`,
+`flt-scene-host` e canvas com dimensões positivas, captura screenshot e falha
+em violações de CSP, exceções ou erros de console/log.
+
+Comando reproduzível (a partir da raiz, sobe o emulador, roda o smoke e
+encerra):
+
+```sh
+npx --yes firebase-tools@13.35.1 emulators:exec \
+  --config backend/firebase.json --only hosting --project demo-letrando \
+  "node backend/scripts/smoke_web_preview.mjs http://127.0.0.1:5000/ /tmp/letrando-web-smoke.png"
+```
+
+Resultado local (Chrome 159, viewport 1280x900):
+
+```json
+{
+  "ok": true,
+  "url": "http://127.0.0.1:5000/",
+  "title": "Lelê",
+  "canvases": [
+    [
+      1280,
+      757
+    ]
+  ],
+  "screenshot": "/tmp/letrando-web-smoke.png",
+  "screenshotBytes": 33591,
+  "cspViolations": 0,
+  "exceptions": 0,
+  "consoleErrors": 0,
+  "logErrors": 0
+}
+```
+
+A revisão da PR #31 apontou que a CSP inicial bloqueava o CanvasKit
+(`WebAssembly.compileStreaming` sem `'wasm-unsafe-eval'`) e as fontes em
+`https://fonts.gstatic.com` (`connect-src`), deixando a tela branca (screenshot
+de ~5,2 KB). Ao aplicar esses dois ajustes, o smoke local ainda encontrou
+bloqueio dos scripts inline de bootstrap do FlutterFire (também com tela branca,
+5.289 bytes); com os hashes SHA-256 dos seis scripts em `script-src` (sem
+`'unsafe-inline'`), o app passou a renderizar com o resultado acima. O smoke
+também foi adicionado ao job `Flutter web` do `.github/workflows/ci.yml` para
+pegar regressões de CSP na inicialização real, não apenas HTML estático.
+Controle negativo: removendo os hashes de `script-src`, o smoke sai com código
+1, acusa a violação de CSP e captura screenshot branco (4.467 bytes).
+
 ## 5. Runbook e limite desta evidência
 
 - `backend/docs/web-hosting-runbook.md` documenta preview local, CORS por
@@ -181,8 +244,10 @@ demo/emulador). O emulador foi encerrado após a verificação.
 - `backend/docs/deploy-dev-runbook.md` documenta `WEB_ALLOWED_ORIGINS` sem
   valores secretos.
 - Não executado (fora do escopo F0): deploy, console, billing/Blaze, domínio,
-  Web Apps/App Check reCAPTCHA real, Stripe, fluxo E2E completo em Chrome,
-  publicação PWA. Sem PII, UIDs, tokens ou valores secretos nesta evidência.
-- Nota de integração Mobile: a CSP inicial não permite scripts inline; o shell
-  customizado deve manter scripts externos (ou a CSP deve ser revisada junto).
-  O CI aceita manifest/SW nos nomes citados acima.
+  Web Apps/App Check reCAPTCHA real, Stripe, fluxo E2E completo de
+  login/navegação em Chrome, publicação PWA. Sem PII, UIDs, tokens ou valores
+  secretos nesta evidência.
+- Nota de integração Mobile: a CSP inicial não permite scripts inline
+  arbitrários (somente os hashes exatos do bootstrap do FlutterFire); o shell
+  customizado deve manter scripts externos (ou a CSP/hashes devem ser
+  revisados junto). O CI aceita manifest/SW nos nomes citados acima.
