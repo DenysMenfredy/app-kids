@@ -68,7 +68,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                     vertical: 7,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.purple,
+                    color: AppColors.purpleStrong,
                     borderRadius: BorderRadius.circular(AppRadius.chip),
                   ),
                   child: Text(
@@ -162,7 +162,11 @@ class _Benefit extends StatelessWidget {
             color: AppColors.teal,
             borderRadius: BorderRadius.circular(AppRadius.bar),
           ),
-          child: const Icon(Icons.check_rounded, size: 15, color: Colors.white),
+          child: Icon(
+            Icons.check_rounded,
+            size: 15,
+            color: AppColors.onFill(AppColors.teal),
+          ),
         ),
         Expanded(
           child: Text(
@@ -272,7 +276,7 @@ class _PlanCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.subheading.copyWith(
-                      color: AppColors.orangeDark,
+                      color: AppColors.textAccent,
                     ),
                   ),
                 ),
@@ -294,7 +298,9 @@ class _PlanCard extends StatelessWidget {
                 ),
                 child: Text(
                   plan.badge!,
-                  style: AppTextStyles.micro.copyWith(color: Colors.white),
+                  style: AppTextStyles.micro.copyWith(
+                    color: AppColors.textDark,
+                  ),
                 ),
               ),
             ),

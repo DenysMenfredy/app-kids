@@ -224,7 +224,7 @@ class _LessonState extends ConsumerState<_Lesson> {
                 Text(
                   'LIÇÃO $lessonNumber · ${lesson.theme.toUpperCase()}',
                   textAlign: TextAlign.center,
-                  style: AppTextStyles.eyebrow(AppColors.teal),
+                  style: AppTextStyles.eyebrow(AppColors.tealDark),
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
@@ -306,7 +306,7 @@ class _LoadFailed extends StatelessWidget {
           child: Text(
             'Tentar de novo',
             style: AppTextStyles.subheading.copyWith(
-              color: AppColors.orangeDark,
+              color: AppColors.textAccent,
             ),
           ),
         ),
@@ -348,7 +348,11 @@ class _ActivityRow extends StatelessWidget {
               color: presentation.chipColor,
               borderRadius: BorderRadius.circular(AppRadius.field),
             ),
-            child: Icon(presentation.icon, size: 22, color: Colors.white),
+            child: Icon(
+              presentation.icon,
+              size: 22,
+              color: AppColors.onFill(presentation.chipColor),
+            ),
           ),
           Expanded(
             child: Column(

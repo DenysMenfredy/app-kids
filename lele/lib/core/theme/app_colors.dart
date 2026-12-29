@@ -15,10 +15,30 @@ abstract final class AppColors {
   static const borderMuted = Color(0xFFD9CBB4);
 
   // Text
+  //
+  // Every text colour below reaches 4.5:1 (WCAG AA) on cream, panel and
+  // white. `contrast_test.dart` holds them to it.
   static const textDark = Color(0xFF43302B);
-  static const textMuted = Color(0xFF8A7A66);
-  static const textFaint = Color(0xFFB08D6A);
+  static const textMuted = Color(0xFF75664F);
+  static const textFaint = Color(0xFF85603F);
+
+  /// Decoration for disabled controls only; too light to carry information.
   static const textDisabled = Color(0xFFC9B99F);
+
+  /// Orange that can be read: links, text buttons, highlighted words. The
+  /// brand [orange] is a fill and falls to 2.4:1 as text on cream.
+  static const textAccent = Color(0xFFB8400E);
+  static const textSuccess = Color(0xFF2B7A3B);
+  static const textReward = Color(0xFF8A6200);
+
+  /// Text and icons on the brand orange.
+  static const onPrimary = textDark;
+
+  /// Text or icon colour for a solid [fill]: white where it reaches 3:1 (the
+  /// AA floor for large text and icons), [textDark] otherwise. For smaller
+  /// text on purple use [purpleStrong].
+  static Color onFill(Color fill) =>
+      1.05 / (fill.computeLuminance() + 0.05) >= 3 ? surface : textDark;
 
   // Brand orange
   static const orange = Color(0xFFFF7A45);
@@ -38,6 +58,9 @@ abstract final class AppColors {
   // Purple
   static const purple = Color(0xFF7C6FDD);
   static const purpleBright = Color(0xFF9C8FF0);
+
+  /// Purple fill for white text below large size.
+  static const purpleStrong = Color(0xFF6C5FD0);
   static const purpleDark = Color(0xFF5A4EC0);
   static const purplePale = Color(0xFFEFECFC);
   static const purpleBorder = Color(0xFFC9C0F5);

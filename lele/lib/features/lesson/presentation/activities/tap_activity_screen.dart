@@ -105,7 +105,7 @@ class _TapActivityScreenState extends ConsumerState<TapActivityScreen> {
           : _picked != null
           ? 'Quase! Tente de novo'
           : null,
-      messageColor: _done ? AppColors.green : AppColors.red,
+      messageColor: _done ? AppColors.textSuccess : AppColors.redDark,
       child: Column(
         children: [
           const SizedBox(height: AppSpacing.xxl),
@@ -180,10 +180,10 @@ class _SpeakButton extends StatelessWidget {
             const BoxShadow(color: AppColors.tealDark, offset: Offset(0, 4)),
           ],
         ),
-        child: const Icon(
+        child: Icon(
           Icons.volume_up_rounded,
           size: 26,
-          color: Colors.white,
+          color: AppColors.onFill(AppColors.teal),
         ),
       ),
     );
@@ -251,7 +251,7 @@ class _LetterCard extends StatelessWidget {
             letter,
             style: AppTextStyles.letterGlyph.copyWith(
               color: isRight
-                  ? Colors.white
+                  ? AppColors.onFill(AppColors.green)
                   : isWrong
                   ? AppColors.red
                   : AppColors.textDark,

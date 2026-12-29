@@ -180,7 +180,7 @@ class _LoadFailed extends StatelessWidget {
             child: Text(
               'Tentar de novo',
               style: AppTextStyles.subheading.copyWith(
-                color: AppColors.orangeDark,
+                color: AppColors.textAccent,
               ),
             ),
           ),

@@ -69,16 +69,16 @@ class ChildHomeScreen extends ConsumerWidget {
                       runSpacing: AppSpacing.sm,
                       children: [
                         _StatPill(
-                          color: AppColors.orangeDark,
+                          color: AppColors.textAccent,
                           icon: const Icon(
                             Icons.bolt_rounded,
                             size: 16,
-                            color: AppColors.orangeDark,
+                            color: AppColors.textAccent,
                           ),
                           value: '${progress.streak}',
                         ),
                         _StatPill(
-                          color: AppColors.yellowDark,
+                          color: AppColors.textReward,
                           icon: Container(
                             width: 15,
                             height: 15,
@@ -94,7 +94,7 @@ class ChildHomeScreen extends ConsumerWidget {
                           value: '${progress.coins}',
                         ),
                         _StatPill(
-                          color: AppColors.purple,
+                          color: AppColors.purpleDark,
                           icon: const Icon(
                             Icons.star_rounded,
                             size: 16,
@@ -196,6 +196,7 @@ class _TodayLessonCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final foreground = locked ? Colors.white : AppColors.onPrimary;
     return PulsingWidget(
       child: LelePressable(
         onTap: onTap,
@@ -205,7 +206,7 @@ class _TodayLessonCard extends StatelessWidget {
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: locked
-                  ? [AppColors.purple, AppColors.purpleDark]
+                  ? [AppColors.purpleStrong, AppColors.purpleDark]
                   : [AppColors.orangeBright, AppColors.orange],
             ),
             borderRadius: BorderRadius.circular(AppRadius.panel),
@@ -232,7 +233,7 @@ class _TodayLessonCard extends StatelessWidget {
                     Text(
                       locked ? 'Módulo Premium' : 'Lição de hoje',
                       style: AppTextStyles.subheading.copyWith(
-                        color: Colors.white,
+                        color: foreground,
                       ),
                     ),
                     Text(
@@ -241,7 +242,7 @@ class _TodayLessonCard extends StatelessWidget {
                           : '$theme · 15 min',
                       style: AppTextStyles.bodySmall.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: AppColors.orangePale,
+                        color: foreground,
                       ),
                     ),
                   ],
@@ -250,7 +251,7 @@ class _TodayLessonCard extends StatelessWidget {
               Icon(
                 locked ? Icons.lock_rounded : Icons.chevron_right_rounded,
                 size: 32,
-                color: Colors.white,
+                color: foreground,
               ),
             ],
           ),
@@ -280,7 +281,7 @@ class _JourneyRow extends StatelessWidget {
             AppColors.purplePale,
             AppColors.purple,
             AppColors.textDark,
-            AppColors.purple,
+            AppColors.purpleDark,
             'Premium',
           )
         : switch (module.status) {
@@ -295,7 +296,7 @@ class _JourneyRow extends StatelessWidget {
               AppColors.orange,
               AppColors.orangeDark,
               AppColors.textDark,
-              AppColors.orangeDark,
+              AppColors.textAccent,
               'Você está aqui!',
             ),
             ModuleStatus.locked => (
@@ -325,15 +326,15 @@ class _JourneyRow extends StatelessWidget {
         ],
       ),
       child: switch (module.status) {
-        ModuleStatus.done => const Icon(
+        ModuleStatus.done => Icon(
           Icons.check_rounded,
           size: 30,
-          color: Colors.white,
+          color: AppColors.onFill(bg),
         ),
         ModuleStatus.current => Icon(
           lockedByPremium ? Icons.lock_rounded : Icons.star_rounded,
           size: 30,
-          color: lockedByPremium ? AppColors.purple : Colors.white,
+          color: lockedByPremium ? AppColors.purple : AppColors.onFill(bg),
         ),
         ModuleStatus.locked => const SizedBox.shrink(),
       },

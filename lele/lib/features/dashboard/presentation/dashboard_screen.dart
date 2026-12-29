@@ -428,12 +428,12 @@ class _ChildCard extends StatelessWidget {
                   const Icon(
                     Icons.bolt_rounded,
                     size: 18,
-                    color: AppColors.orangeDark,
+                    color: AppColors.textAccent,
                   ),
                   Text(
                     '$streak',
                     style: AppTextStyles.statValue.copyWith(
-                      color: AppColors.orangeDark,
+                      color: AppColors.textAccent,
                     ),
                   ),
                 ],
@@ -459,7 +459,7 @@ class _ChildCard extends StatelessWidget {
                   '$value%',
                   style: AppTextStyles.bodySmall.copyWith(
                     fontWeight: FontWeight.w800,
-                    color: AppColors.teal,
+                    color: AppColors.tealDark,
                   ),
                 ),
               ),
@@ -497,16 +497,16 @@ class _ModuleRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (chipColor, statusLabel, statusColor) = switch (module.status) {
-      ModuleStatus.done => (AppColors.teal, 'Completo', AppColors.teal),
+      ModuleStatus.done => (AppColors.teal, 'Completo', AppColors.tealDark),
       ModuleStatus.current => (
         AppColors.orange,
         '${(module.progress * 100).round()}%',
-        AppColors.orangeDark,
+        AppColors.textAccent,
       ),
       ModuleStatus.locked => (
         AppColors.borderMuted,
         'Bloqueado',
-        AppColors.textDisabled,
+        AppColors.textFaint,
       ),
     };
     final isCurrent = module.status == ModuleStatus.current;
@@ -537,7 +537,9 @@ class _ModuleRow extends StatelessWidget {
             ),
             child: Text(
               '${module.number}',
-              style: AppTextStyles.sectionTitle.copyWith(color: Colors.white),
+              style: AppTextStyles.sectionTitle.copyWith(
+                color: AppColors.onFill(chipColor),
+              ),
             ),
           ),
           Expanded(
@@ -586,7 +588,7 @@ class _StatusChip extends StatelessWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: AppTextStyles.micro.copyWith(
-          color: premium ? AppColors.greenDark : AppColors.purple,
+          color: premium ? AppColors.greenDark : AppColors.purpleDark,
         ),
       ),
     );

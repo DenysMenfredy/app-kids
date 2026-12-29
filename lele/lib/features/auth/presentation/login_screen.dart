@@ -253,7 +253,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       'Esqueci minha senha',
                       style: AppTextStyles.bodySmall.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: AppColors.orangeDark,
+                        color: AppColors.textAccent,
                         decoration: state.highlighted
                             ? TextDecoration.underline
                             : null,
@@ -306,7 +306,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             'Criar conta',
                             style: AppTextStyles.bodySmall.copyWith(
                               fontWeight: FontWeight.w800,
-                              color: AppColors.orangeDark,
+                              color: AppColors.textAccent,
                               decoration: state.highlighted
                                   ? TextDecoration.underline
                                   : null,

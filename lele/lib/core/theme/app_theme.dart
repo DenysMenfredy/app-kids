@@ -12,6 +12,7 @@ abstract final class AppTheme {
       colorScheme: ColorScheme.fromSeed(
         seedColor: AppColors.orange,
         primary: AppColors.orange,
+        onPrimary: AppColors.onPrimary,
         secondary: AppColors.teal,
         tertiary: AppColors.purple,
         surface: AppColors.cream,
@@ -23,6 +24,9 @@ abstract final class AppTheme {
         backgroundColor: Colors.transparent,
         elevation: 0,
         systemOverlayStyle: SystemUiOverlayStyle.dark,
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: AppColors.textAccent),
       ),
       splashFactory: NoSplash.splashFactory,
       highlightColor: Colors.transparent,

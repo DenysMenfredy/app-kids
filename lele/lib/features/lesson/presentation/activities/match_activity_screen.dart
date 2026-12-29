@@ -127,7 +127,7 @@ class _MatchActivityScreenState extends ConsumerState<MatchActivityScreen> {
           : _selected != null
           ? 'Agora toque na letra "${_selected!.toLowerCase()}"'
           : 'Toque numa letra grande',
-      messageColor: _done ? AppColors.green : AppColors.textFaint,
+      messageColor: _done ? AppColors.textSuccess : AppColors.textFaint,
       scrollableContent: true,
       child: Column(
         children: [
@@ -151,7 +151,7 @@ class _MatchActivityScreenState extends ConsumerState<MatchActivityScreen> {
                     for (final letter in activity.uppercase)
                       _MatchCard(
                         letter: letter,
-                        color: AppColors.orangeDark,
+                        color: AppColors.textAccent,
                         matched: _matched.contains(letter),
                         selected: _selected == letter,
                         wrong: false,
@@ -167,7 +167,7 @@ class _MatchActivityScreenState extends ConsumerState<MatchActivityScreen> {
                     for (final letter in activity.lowercase)
                       _MatchCard(
                         letter: letter,
-                        color: AppColors.teal,
+                        color: AppColors.tealDark,
                         matched: _matched.contains(letter.toUpperCase()),
                         selected: false,
                         wrong: _wrong == letter,
@@ -221,7 +221,7 @@ class _MatchCard extends StatelessWidget {
     final textColor = matched
         ? AppColors.greenMuted
         : selected
-        ? Colors.white
+        ? AppColors.onPrimary
         : wrong
         ? AppColors.red
         : color;

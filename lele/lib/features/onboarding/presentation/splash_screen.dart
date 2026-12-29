@@ -51,7 +51,7 @@ class SplashScreen extends StatelessWidget {
                 Text(
                   'Aprender a ler brincando',
                   style: AppTextStyles.body.copyWith(
-                    color: AppColors.orangePale,
+                    color: AppColors.onPrimary,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xxl),
@@ -63,7 +63,7 @@ class SplashScreen extends StatelessWidget {
                     label: 'Começar',
                     color: Colors.white,
                     shadowColor: Colors.black26,
-                    textColor: AppColors.orangeDark,
+                    textColor: AppColors.textAccent,
                     onPressed: () => context.goNamed(AppRoutes.welcome),
                   ),
                 ),

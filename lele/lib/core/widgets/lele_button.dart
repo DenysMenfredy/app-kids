@@ -15,7 +15,7 @@ class LeleButton extends StatelessWidget {
     this.child,
     this.color = AppColors.orange,
     this.shadowColor = AppColors.orangeDark,
-    this.textColor = Colors.white,
+    this.textColor,
     this.height = 58,
     this.fontSize = 20,
     this.borderRadius = 22,
@@ -27,7 +27,9 @@ class LeleButton extends StatelessWidget {
   final Widget? child;
   final Color color;
   final Color shadowColor;
-  final Color textColor;
+
+  /// Defaults to whichever of white and dark reads on [color].
+  final Color? textColor;
   final double height;
   final double fontSize;
   final double borderRadius;
@@ -78,7 +80,7 @@ class LeleButton extends StatelessWidget {
                   child: _ButtonLabel(
                     label: label!,
                     fontSize: fontSize,
-                    color: textColor,
+                    color: textColor ?? AppColors.onFill(color),
                   ),
                 ),
           ),
