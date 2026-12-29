@@ -2,8 +2,8 @@
 
 Status: **implementado e validado localmente; sem cloud, deploy, console, billing
 ou segredos.** Branch `feat/web-f1-mobile` iniciada em `main` (`381f833`, PR #65)
-e rebased em `main` (`abf1209`, PR #66: onboarding antes do cadastro e marca
-Letrando).
+e rebased em `main` (`c2fb29c`, após PRs #66/#67/#68: onboarding, decisões do
+founder e Hosting pausado/config web).
 
 ## Ambiente
 
@@ -23,9 +23,10 @@ Letrando).
 - `lib/core/storage/account_local_state.dart`: `clearAccountLocalState` foi
   extraído de `account_deletion_service.dart` (que segue exportando a função,
   sem mudar o comportamento da exclusão de conta). Remove só
-  `session.<uid>.*`, `lesson.pending.v1.<uid>.*`, `notifications.enabled.<uid>`
-  e as chaves de instalação de notificação do aparelho. Não toca em outros
-  UIDs, no modo demo nem no cache do shell PWA (CacheStorage/service worker).
+  `session.<uid>.*`, `lesson.pending.v1.<uid>.*`, `books.<uid>.*` (bookmarks do
+  `LocalBookRepository`), `notifications.enabled.<uid>` e as chaves de
+  instalação de notificação do aparelho. Não toca em outros UIDs, no modo demo
+  nem no cache do shell PWA (CacheStorage/service worker).
 - `lib/features/auth/application/auth_controller.dart`: `signOut()` captura o
   UID atual **antes** de `repository.signOut()`; no web (`isWebProvider`), limpa
   o estado local desse UID depois de desanexar avisos/lição e **antes** de
@@ -35,11 +36,12 @@ Letrando).
   logout (sem mudança de comportamento).
 - `mobile_notification_platform.dart`: `token()`/`stopRemote()` viram no-op em
   plataforma não suportada (web), evitando chamadas FCM durante o logout web.
-- Testes: `test/web_sign_out_cleanup_test.dart` cobre web (limpa só o UID
-  saindo, preserva outro UID/demo/chaves extras e confirma limpeza antes do
-  signOut), mobile (preserva tudo) e web sem UID (não limpa nada). Os testes
-  existentes de exclusão de conta e isolamento de troca de conta continuam
-  verdes.
+- Testes: `test/web_sign_out_cleanup_test.dart` cobre web (limpa do UID
+  saindo sessão, fila de lição, bookmark `books.<uid>.*` e notificações;
+  preserva `books.<uid-b>.*`, demo e chaves extras e confirma limpeza antes do
+  signOut), mobile (preserva tudo, inclusive bookmarks do UID) e web sem UID
+  (não limpa nada). Os testes existentes de exclusão de conta e isolamento de
+  troca de conta continuam verdes.
 
 ### 2. URLs limpas e deep links no web
 
@@ -74,9 +76,10 @@ Letrando).
     `backend/functions/src/domain/assessment.ts` (`resolveTierPlacement`, cap
     para módulo 1 sem entitlement) e testes de domínio existentes.
 - Paywall web: `paywall_screen.dart` agora mostra sempre o aviso de assinatura
-  gerenciada no app Android, mesmo que um catálogo nativo venha a existir;
-  cartões de plano continuam ocultos no web, o catálogo (`storeCatalogProvider`)
-  segue vazio e o botão permanece desabilitado sem chamada de checkout.
+  gerenciada no app Android, mantendo a marca "Lelê" no texto, mesmo que um
+  catálogo nativo venha a existir; cartões de plano continuam ocultos no web, o
+  catálogo (`storeCatalogProvider`) segue vazio e o botão permanece desabilitado
+  sem chamada de checkout.
 - Testes: `test/web_guardrails_test.dart` ganhou casos para a regra
   grátis/Premium em todos os módulos (incluindo Premium UID-wide), catálogo web
   vazio e paywall web que não exibe plano nem preço mesmo com catálogo
@@ -88,10 +91,10 @@ Letrando).
 
 ```text
 $ flutter analyze
-No issues found! (ran in 1.9s)
+No issues found! (ran in 1.2s)
 
 $ flutter test
-00:18 +529: All tests passed!
+00:16 +529: All tests passed!
 ```
 
 ### Build, versão do SW, auditoria do shell e verificação estática
@@ -100,22 +103,22 @@ $ flutter test
 rm -rf build/web
 flutter build web --profile --no-web-resources-cdn --no-wasm-dry-run \
   --dart-define=USE_FIREBASE=true --dart-define=USE_EMULATOR=true
-# Compiling lib/main.dart for the Web... 25.9s
+# Compiling lib/main.dart for the Web... 23.2s
 # ✓ Built build/web
-# ELAPSED=26.70s
+# ELAPSED=24.04s
 
-node --test backend/scripts/web_build_version.test.mjs
-# tests 3, pass 3, fail 0
+node --test backend/scripts/web_build_version.test.mjs lele/tool/merge_web_firebase_config.test.mjs
+# tests 10, pass 10, fail 0
 
 node backend/scripts/web_build_version.mjs build/web
-# SW_VERSION=lele-web-7166628ea86ed6e5
+# SW_VERSION=lele-web-c822cd7cd1ce9765
 
 node backend/scripts/verify_web_build.mjs build/web
 # ok: true
-# index.html 1569 bytes; bootstrap 13173; main.dart.js 12081591; favicon 7507
+# index.html 1569 bytes; bootstrap 13173; main.dart.js 12081612; favicon 7507
 # manifest: "Letrando — Aprender a ler brincando", 4 icons, display standalone, start_url /
-# serviceWorker: sw.js 7010 bytes, version lele-web-7166628ea86ed6e5
-# hosting: 1 rewrite SPA, 6 headers de segurança, cache no-cache + assets imutáveis
+# serviceWorker: sw.js 7010 bytes, version lele-web-c822cd7cd1ce9765
+# hosting: 1 rewrite SPA, 6 headers de segurança, cache no-cache (sem immutable em assets sem hash)
 
 dart tool/audit_web_shell.dart --source=web --build=build/web
 # Web shell audit OK: manifest, index, service worker and offline fallback (source + build/web).
@@ -174,7 +177,7 @@ Firebase; a única sessão é anônima (sem conta). Resultado JSON resumido:
 ### Smoke Chrome headless do gate parental (build local/demo)
 
 Build local (`flutter build web --profile --no-web-resources-cdn --no-wasm-dry-run
---output=/tmp/opencode/f1-demo-web`, compilação de 25.1 s) com servidor estático local:
+--output=/tmp/opencode/f1-demo-web`, compilação de 22.9 s) com servidor estático local:
 
 | URL solicitada | URL final | `from` no gate |
 | --- | --- | --- |
