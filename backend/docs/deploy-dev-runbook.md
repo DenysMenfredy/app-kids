@@ -145,6 +145,23 @@ printf 'whsec_%s' "$(openssl rand -hex 32)" | \
   gcloud secrets create STRIPE_WEBHOOK_SECRET --project="$PROJECT" --data-file=-
 ```
 
+For the first deploy, pre-create the Docker repository used by Cloud Functions
+builds so the 1st gen function does not race the auto-created repository, and
+create/allow the Eventarc service agent before deploying Eventarc triggers:
+
+```sh
+gcloud artifacts repositories create gcf-artifacts \
+  --project="$PROJECT" --location=southamerica-east1 \
+  --repository-format=docker --description="Cloud Functions artifacts"
+gcloud beta services identity create --service=eventarc.googleapis.com --project="$PROJECT"
+```
+
+Cloud Run's default **Total CPU allocation** quota is 20 vCPU per project per
+region. The backend has 24 second-generation functions and `index.ts` sets
+`cpu: 0.5` for each (12 vCPU total); do not raise it back to 1 vCPU without a
+quota increase or removing functions, otherwise the first deploy fails with
+`Quota exceeded for total allowable CPU per project per region`.
+
 ### 3. GitHub Environment
 
 The three Environments exist (created 2026-12-29), each with the repository
@@ -157,8 +174,9 @@ is no second GitHub identity yet.
 | `staging` | `main` | blocked |
 | `production` | `main` and `v*` tags | blocked |
 
-`dev` was configured on 2026-12-29; `staging` and `production` hold no variables
-or secrets yet. The ones of `dev`:
+`dev` and `staging` were configured on 2026-12-29; `production` holds no
+variables or secrets yet. The ones of `dev` (use the matching project IDs,
+URLs, origins and `price_<env>_disabled` values for `staging`):
 
 ```sh
 gh variable set GCP_WORKLOAD_IDENTITY_PROVIDER --env dev \
