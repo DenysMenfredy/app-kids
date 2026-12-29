@@ -27,6 +27,8 @@ import '../../features/lesson/presentation/lesson_intro_screen.dart';
 import '../../features/notifications/presentation/notification_settings_screen.dart';
 import '../../features/onboarding/presentation/splash_screen.dart';
 import '../../features/onboarding/presentation/welcome_screen.dart';
+import '../../features/parental_gate/application/parental_gate.dart';
+import '../../features/parental_gate/presentation/parental_gate_screen.dart';
 import '../../features/paywall/presentation/paywall_screen.dart';
 import '../../features/reward/presentation/reward_screen.dart';
 import '../../features/session/presentation/child_profile_gate.dart';
@@ -43,6 +45,7 @@ abstract final class AppRoutes {
   static const assessmentIntro = 'assessmentIntro';
   static const assessmentQuestions = 'assessmentQuestions';
   static const assessmentResult = 'assessmentResult';
+  static const parentalGate = 'parentalGate';
   static const dashboard = 'dashboard';
   static const notifications = 'notifications';
   static const accountSettings = 'accountSettings';
@@ -107,6 +110,61 @@ String? authRedirectFor({
   return null;
 }
 
+/// Screens only an adult should operate.
+const _parentAreas = {
+  '/dashboard',
+  '/notifications',
+  '/settings',
+  '/paywall',
+  '/profile-setup',
+  '/assessment',
+};
+
+/// Screens the child uses. Opening one locks the parent area again.
+const _childAreas = {'/child', '/lesson', '/reward', '/books'};
+
+bool _isWithin(Set<String> areas, String location) =>
+    areas.any((area) => location == area || location.startsWith('$area/'));
+
+/// Keeps the child out of the parent area (ADR 0030).
+///
+/// It lives in the router, not on the buttons, so a notification tap, a web
+/// address or a screen added later cannot walk around it.
+String? parentalRedirectFor({
+  required ParentalGate gate,
+  required bool signedIn,
+  required Uri uri,
+}) {
+  final location = uri.path;
+  if (_isWithin(_childAreas, location)) {
+    gate.lock();
+    return null;
+  }
+  // Whoever is about to type the account's credentials is the parent. The
+  // splash screen does not count: a restored session may still be loading.
+  if (!signedIn && (location == '/login' || location == '/register')) {
+    gate.unlock();
+    return null;
+  }
+  if (gate.unlocked || !_isWithin(_parentAreas, location)) return null;
+  return Uri(
+    path: '/parental-gate',
+    queryParameters: {'from': uri.toString()},
+  ).toString();
+}
+
+/// The gate's destination, limited to the parent area: on the web `from` is
+/// something anyone can type.
+String parentalGateDestination(String? from) {
+  final uri = from == null ? null : Uri.tryParse(from);
+  return uri != null &&
+          !uri.hasScheme &&
+          !uri.hasAuthority &&
+          _isWithin(_parentAreas, uri.path)
+      ? uri.toString()
+      : '/dashboard';
+}
+
 /// Where a notification tap should land. A signed-out parent goes through
 /// login first; after authentication the login flow opens the dashboard.
 String notificationOpenLocation({required bool signedIn}) =>
@@ -139,13 +197,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   final auth = AppConfig.useFirebase ? ref.watch(firebaseAuthProvider) : null;
   final refresh = auth == null ? null : _AuthRefresh(auth.userChanges());
   ref.onDispose(() => refresh?.dispose());
+  final gate = ref.watch(parentalGateProvider);
 
   return GoRouter(
     initialLocation: '/',
     refreshListenable: refresh,
-    redirect: auth == null
-        ? null
-        : (context, state) => _authRedirect(auth, state),
+    redirect: (context, state) =>
+        (auth == null ? null : _authRedirect(auth, state)) ??
+        parentalRedirectFor(
+          gate: gate,
+          signedIn: auth?.currentUser != null,
+          uri: state.uri,
+        ),
     routes: [
       GoRoute(
         path: '/',
@@ -206,6 +269,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 const ChildProfileGate(child: AssessmentResultScreen()),
           ),
         ],
+      ),
+      GoRoute(
+        path: '/parental-gate',
+        name: AppRoutes.parentalGate,
+        builder: (context, state) => ParentalGateScreen(
+          destination: parentalGateDestination(
+            state.uri.queryParameters['from'],
+          ),
+        ),
       ),
       GoRoute(
         path: '/dashboard',

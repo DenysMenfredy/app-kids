@@ -22,6 +22,7 @@ import 'package:lele/features/lesson/presentation/activities/trace_activity_scre
 import 'package:lele/features/lesson/presentation/lesson_intro_screen.dart';
 import 'package:lele/features/onboarding/presentation/splash_screen.dart';
 import 'package:lele/features/onboarding/presentation/welcome_screen.dart';
+import 'package:lele/features/parental_gate/presentation/parental_gate_screen.dart';
 import 'package:lele/features/paywall/presentation/paywall_screen.dart';
 import 'package:lele/features/reward/presentation/reward_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -55,6 +56,7 @@ Map<String, Widget Function()> get screens => {
   'assessmentQuestion': () => const AssessmentQuestionScreen(),
   'assessmentResult': () => const AssessmentResultScreen(),
   'dashboard': () => const DashboardScreen(),
+  'parentalGate': () => const ParentalGateScreen(),
   'paywall': () => const PaywallScreen(),
   'childHome': () => const ChildHomeScreen(),
   'books': () => const BooksScreen(),
