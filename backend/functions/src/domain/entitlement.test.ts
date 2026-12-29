@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { deriveEntitlement, PREMIUM_FEATURES } from "./entitlement";
-import { fromStripeStatus, Subscription } from "./subscription";
+import {
+  fromStripeStatus,
+  parseSubscriptionRecord,
+  Subscription,
+} from "./subscription";
 
 const NOW = new Date("2026-08-18T12:00:00Z");
 
@@ -85,5 +89,41 @@ describe("fromStripeStatus", () => {
     assert.equal(fromStripeStatus("incomplete"), "expired");
     assert.equal(fromStripeStatus("unpaid"), "expired");
     assert.equal(fromStripeStatus("banana"), "expired");
+  });
+});
+
+describe("parseSubscriptionRecord", () => {
+  /** Stand-in for a Firestore Timestamp. */
+  const timestamp = (iso: string) => ({ toDate: () => new Date(iso) });
+  const record = {
+    ...subscription(),
+    currentPeriodStart: timestamp("2026-08-01T00:00:00Z"),
+    currentPeriodEnd: timestamp("2027-08-01T00:00:00Z"),
+  };
+
+  it("reads a complete record, converting the period to dates", () => {
+    assert.deepEqual(parseSubscriptionRecord(record), subscription());
+  });
+
+  it("rejects a record without a usable period", () => {
+    for (const field of ["currentPeriodStart", "currentPeriodEnd"]) {
+      for (const value of [undefined, null, "2027-08-01", 0, {}, timestamp("x")]) {
+        assert.equal(
+          parseSubscriptionRecord({ ...record, [field]: value }),
+          null,
+          `${field}=${JSON.stringify(value)}`,
+        );
+      }
+    }
+  });
+
+  it("rejects a record without a known provider, status or plan", () => {
+    for (const field of ["provider", "status", "planId"]) {
+      for (const value of [undefined, null, ""]) {
+        assert.equal(parseSubscriptionRecord({ ...record, [field]: value }), null);
+      }
+    }
+    assert.equal(parseSubscriptionRecord({ ...record, status: "banana" }), null);
+    assert.equal(parseSubscriptionRecord({}), null);
   });
 });

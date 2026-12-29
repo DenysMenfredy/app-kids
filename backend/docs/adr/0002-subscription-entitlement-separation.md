@@ -32,3 +32,11 @@ when payment state is unclear (spec §7–§9).
 - Native store billing later = new provider implementation + new webhook
   source writing the same subscription schema; entitlement logic is
   untouched.
+
+## Amendment — malformed subscription records (2026-12-29)
+
+A subscription record missing its period dates, provider, status or plan proves
+no paid period, so it **grants nothing**. `syncEntitlement` skips it, logs
+`subscription_record_invalid` as an error and still evaluates the user's other
+subscriptions. Before this, one bad record aborted the whole sync and left the
+previous entitlement in place, whether or not it was still correct.
