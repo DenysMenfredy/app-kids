@@ -51,6 +51,9 @@ autorização explícita do founder (ADR 0029 e `docs/planning/plano-web-pwa.md`
    cd lele
    flutter build web --profile --no-wasm-dry-run \
      --dart-define=USE_FIREBASE=true --dart-define=USE_EMULATOR=true
+   # Obrigatório após todo build: versiona o service worker pelo conteúdo.
+   # Sem isso, quem já usa a PWA continua na versão antiga.
+   node ../backend/scripts/web_build_version.mjs build/web
    ```
 
 2. Suba o emulador de Hosting no projeto descartável `demo-letrando`:
@@ -158,8 +161,9 @@ cd lele
 flutter build web --release --no-web-resources-cdn \
   --dart-define-from-file=config/firebase.<env>.json
 
-# 2) Verificação estática local
+# 2) Versão do service worker pelo conteúdo do build + verificação estática
 cd ..
+node backend/scripts/web_build_version.mjs lele/build/web
 node backend/scripts/verify_web_build.mjs lele/build/web
 
 # 3) Deploy somente de Hosting (manual, com credencial/WIF do ambiente)
@@ -169,7 +173,8 @@ firebase deploy --only hosting --project letrando-<env> --non-interactive
 
 Alteração prevista para o workflow `deploy-backend.yml` em F1 (não aplicar
 agora): adicionar um job/etapa de build web com Flutter fixado em 3.47.4,
-rodar `verify_web_build.mjs`, e incluir `hosting` no alvo do `firebase deploy`
+rodar
+`web_build_version.mjs` e `verify_web_build.mjs`, e incluir `hosting` no alvo do `firebase deploy`
 (`--only firestore:rules,firestore:indexes,storage,functions,hosting`),
 mantendo disparo apenas manual (`workflow_dispatch`) e aprovação pelo GitHub
 Environment. Nenhum push dispara deploy e nenhum site/domínio é configurado

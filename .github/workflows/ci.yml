@@ -68,6 +68,10 @@ jobs:
           flutter build web --profile --no-wasm-dry-run
           --dart-define=USE_FIREBASE=true
           --dart-define=USE_EMULATOR=true
+      - name: Test the service worker version stamp
+        run: node --test ../backend/scripts/web_build_version.test.mjs
+      - name: Stamp the service worker with the build version
+        run: node ../backend/scripts/web_build_version.mjs build/web
       - name: Verify static web shell, manifest, service worker and Hosting headers
         run: node ../backend/scripts/verify_web_build.mjs build/web
       - uses: actions/setup-node@v7
