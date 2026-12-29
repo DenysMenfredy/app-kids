@@ -95,6 +95,7 @@ class _RecordingAuth implements AuthRepository {
       leavingUidClearedBeforeSignOut =
           !prefs.containsKey('session.uid-a.childName') &&
           !prefs.containsKey('lesson.pending.v1.uid-a.child-a') &&
+          !prefs.containsKey('books.uid-a.child-a.book-1') &&
           !prefs.containsKey('notifications.enabled.uid-a');
     }
     currentUserId = null;
@@ -107,15 +108,18 @@ const _seed = <String, Object>{
   'session.uid-a.childAge': 5,
   'session.uid-a.childId': 'child-a',
   'lesson.pending.v1.uid-a.child-a': '{}',
+  'books.uid-a.child-a.book-1': '{"pageIndex":2,"contentVersion":1}',
   'notifications.enabled.uid-a': true,
   'session.uid-b.parentName': 'Pai B',
   'session.uid-b.childName': 'Caio',
   'lesson.pending.v1.uid-b.child-b': '{}',
+  'books.uid-b.child-b.book-1': '{"pageIndex":1,"contentVersion":1}',
   'notifications.enabled.uid-b': true,
   'notifications.installation': 'installation-device',
   'notifications.secret': 'secret-device',
   'session.parentName': 'Demo',
   'session.childName': 'Sofia',
+  'books.demo.child-demo.book-1': '{"pageIndex":0,"contentVersion":1}',
   'demo.xp': 120,
   'pwa.shell.marker': 'do-not-touch',
 };
@@ -161,6 +165,7 @@ void main() {
       'session.uid-a.childAge',
       'session.uid-a.childId',
       'lesson.pending.v1.uid-a.child-a',
+      'books.uid-a.child-a.book-1',
       'notifications.enabled.uid-a',
       'notifications.installation',
       'notifications.secret',
@@ -171,10 +176,18 @@ void main() {
     expect(prefs.getString('session.uid-b.parentName'), 'Pai B');
     expect(prefs.getString('session.uid-b.childName'), 'Caio');
     expect(prefs.getString('lesson.pending.v1.uid-b.child-b'), '{}');
+    expect(
+      prefs.getString('books.uid-b.child-b.book-1'),
+      '{"pageIndex":1,"contentVersion":1}',
+    );
     expect(prefs.getBool('notifications.enabled.uid-b'), isTrue);
     // Demo mode and anything else on the origin (PWA shell) stay untouched.
     expect(prefs.getString('session.parentName'), 'Demo');
     expect(prefs.getString('session.childName'), 'Sofia');
+    expect(
+      prefs.getString('books.demo.child-demo.book-1'),
+      '{"pageIndex":0,"contentVersion":1}',
+    );
     expect(prefs.getInt('demo.xp'), 120);
     expect(prefs.getString('pwa.shell.marker'), 'do-not-touch');
 
@@ -194,6 +207,10 @@ void main() {
     expect(prefs.getInt('session.uid-a.childAge'), 5);
     expect(prefs.getString('session.uid-a.childId'), 'child-a');
     expect(prefs.getString('lesson.pending.v1.uid-a.child-a'), '{}');
+    expect(
+      prefs.getString('books.uid-a.child-a.book-1'),
+      '{"pageIndex":2,"contentVersion":1}',
+    );
     expect(prefs.getBool('notifications.enabled.uid-a'), isTrue);
     expect(
       prefs.getString('notifications.installation'),
@@ -211,6 +228,10 @@ void main() {
 
     expect(fixture.prefs.getString('session.uid-a.childName'), 'Lia');
     expect(fixture.prefs.getString('session.uid-b.childName'), 'Caio');
+    expect(
+      fixture.prefs.getString('books.uid-a.child-a.book-1'),
+      '{"pageIndex":2,"contentVersion":1}',
+    );
     expect(
       fixture.prefs.getString('notifications.installation'),
       'installation-device',

@@ -4,7 +4,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 ///
 /// Used when the account is deleted and, on the web, when the parent signs
 /// out of a shared browser. Only keys namespaced by [uid] belong to that
-/// parent; the anonymous demo cache, other UIDs' keys and the PWA shell cache
+/// parent (`session.<uid>.*`, `lesson.pending.v1.<uid>.*`, `books.<uid>.*`);
+/// the anonymous demo cache, other UIDs' keys and the PWA shell cache
 /// (service worker / CacheStorage) are left untouched.
 ///
 /// The notification installation keys are device-scoped rather than
@@ -13,7 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// not enable browser notifications yet, so the next web sign-in can recreate
 /// them safely.
 Future<void> clearAccountLocalState(SharedPreferences prefs, String uid) async {
-  final prefixes = ['session.$uid.', 'lesson.pending.v1.$uid.'];
+  final prefixes = ['session.$uid.', 'lesson.pending.v1.$uid.', 'books.$uid.'];
   for (final key in prefs.getKeys().toList()) {
     if (prefixes.any(key.startsWith)) {
       await prefs.remove(key);
