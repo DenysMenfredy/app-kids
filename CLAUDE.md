@@ -36,7 +36,7 @@ boundaries or security architecture must be documented as ADRs in
   `npm test` compiles and runs the domain unit tests.
 - Security Rules: `backend/firestore.rules` + tests in `backend/test/rules`
   (`npm test` there runs the Firestore emulator; firebase-tools is a local
-  devDependency and the emulator needs Java 11+).
+  devDependency and the emulator needs Java 25+).
 - Environments: `letrando-dev-app` / `letrando-staging-app` / `letrando-production`
   (`backend/.firebaserc`). Never use production payment credentials or
   production data during development.

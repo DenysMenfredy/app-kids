@@ -17,7 +17,7 @@ and the Firebase backend behind it.
 | --- | --- |
 | Flutter SDK (`~/develop/flutter`, already on PATH) | the app |
 | Node 22 (`nvm use` in `backend/`) | Cloud Functions, seeding |
-| Java 11+ | the Firebase emulators |
+| Java 25+ | the Firebase emulators |
 | Chrome, or an Android emulator/device | somewhere to run the app |
 
 ```bash

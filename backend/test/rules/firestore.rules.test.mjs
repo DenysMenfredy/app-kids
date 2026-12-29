@@ -4,7 +4,7 @@
  *
  *   cd backend/test/rules && npm install && npm test
  *
- * (firebase-tools + Java 11+ required for the emulator.)
+ * (firebase-tools + Java 25+ required for the emulator.)
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
