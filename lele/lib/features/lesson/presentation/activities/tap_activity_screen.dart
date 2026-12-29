@@ -9,12 +9,10 @@ import '../../../../core/audio/feedback_cues.dart';
 import '../../../../core/services/feedback_service.dart';
 import '../../../../core/services/tts_service.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/activity_scaffold.dart';
-import '../../../../core/widgets/lele_pressable.dart';
-import '../../../../core/widgets/motion.dart';
+import '../../../../core/widgets/letter_card.dart';
+import '../../../../core/widgets/speak_button.dart';
 import '../../application/lesson_content_provider.dart';
 import '../../application/lesson_controller.dart';
 import '../../application/lesson_session_controller.dart';
@@ -113,7 +111,7 @@ class _TapActivityScreenState extends ConsumerState<TapActivityScreen> {
             mainAxisAlignment: MainAxisAlignment.center,
             spacing: AppSpacing.md,
             children: [
-              _SpeakButton(
+              SpeakButton(
                 onTap: () =>
                     ref.read(ttsServiceProvider).speak(activity.speech),
               ),
@@ -136,7 +134,7 @@ class _TapActivityScreenState extends ConsumerState<TapActivityScreen> {
                 childAspectRatio: 1.35,
                 children: [
                   for (final letter in activity.options)
-                    _LetterCard(
+                    LetterCard(
                       letter: letter,
                       picked: _picked == letter,
                       correct: letter == activity.target,
@@ -149,127 +147,6 @@ class _TapActivityScreenState extends ConsumerState<TapActivityScreen> {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _SpeakButton extends StatelessWidget {
-  const _SpeakButton({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return LelePressable(
-      onTap: onTap,
-      semanticLabel: 'Ouvir o som da letra',
-      excludeSemantics: true,
-      builder: (context, state) => Container(
-        width: 52,
-        height: 52,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: AppColors.teal,
-          shape: BoxShape.circle,
-          border: state.focused
-              ? Border.all(color: AppColors.textDark, width: 3)
-              : null,
-          boxShadow: [
-            if (state.focused)
-              const BoxShadow(color: AppColors.orange, spreadRadius: 4),
-            const BoxShadow(color: AppColors.tealDark, offset: Offset(0, 4)),
-          ],
-        ),
-        child: Icon(
-          Icons.volume_up_rounded,
-          size: 26,
-          color: AppColors.onFill(AppColors.teal),
-        ),
-      ),
-    );
-  }
-}
-
-class _LetterCard extends StatelessWidget {
-  const _LetterCard({
-    required this.letter,
-    required this.picked,
-    required this.correct,
-    required this.wrongAttempts,
-    required this.onTap,
-  });
-
-  final String letter;
-  final bool picked;
-  final bool correct;
-  final int wrongAttempts;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final isRight = picked && correct;
-    final isWrong = picked && !correct;
-
-    return LelePressable(
-      onTap: onTap,
-      selected: picked,
-      semanticLabel: 'Letra $letter',
-      // The glyph is already the label; without this the card announces
-      // itself twice.
-      excludeSemantics: true,
-      builder: (context, state) {
-        final card = AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: isRight ? AppColors.green : AppColors.surface,
-            borderRadius: BorderRadius.circular(AppRadius.panel),
-            border: Border.all(
-              color: isRight
-                  ? AppColors.greenDark
-                  : isWrong
-                  ? AppColors.red
-                  : state.focused || state.hovered
-                  ? AppColors.orange
-                  : AppColors.border,
-              width: 3,
-            ),
-            boxShadow: [
-              if (state.focused)
-                const BoxShadow(color: AppColors.orange, spreadRadius: 4),
-              BoxShadow(
-                color: isRight
-                    ? AppColors.greenDark
-                    : isWrong
-                    ? AppColors.redPale
-                    : AppColors.border,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          child: Text(
-            letter,
-            style: AppTextStyles.letterGlyph.copyWith(
-              color: isRight
-                  ? AppColors.onFill(AppColors.green)
-                  : isWrong
-                  ? AppColors.red
-                  : AppColors.textDark,
-            ),
-          ),
-        );
-
-        return BurstOverlay(
-          trigger: isRight ? letter : null,
-          colors: AppColors.celebration,
-          child: isRight
-              ? PopIn(child: card)
-              : ShakeWidget(
-                  trigger: isWrong ? wrongAttempts : null,
-                  child: card,
-                ),
-        );
-      },
     );
   }
 }

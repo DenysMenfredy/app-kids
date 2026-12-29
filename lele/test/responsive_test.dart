@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lele/core/services/tts_service.dart';
 import 'package:lele/core/storage/local_storage.dart';
 import 'package:lele/core/theme/app_theme.dart';
 import 'package:lele/core/widgets/lele_button.dart';
@@ -21,12 +22,14 @@ import 'package:lele/features/lesson/presentation/activities/tap_activity_screen
 import 'package:lele/features/lesson/presentation/activities/trace_activity_screen.dart';
 import 'package:lele/features/lesson/presentation/lesson_intro_screen.dart';
 import 'package:lele/features/onboarding/presentation/splash_screen.dart';
+import 'package:lele/features/onboarding/presentation/try_activity_screen.dart';
 import 'package:lele/features/onboarding/presentation/welcome_screen.dart';
 import 'package:lele/features/parental_gate/presentation/parental_gate_screen.dart';
 import 'package:lele/features/paywall/presentation/paywall_screen.dart';
 import 'package:lele/features/reward/presentation/reward_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'support/app_fonts.dart';
+import 'support/silent_audio.dart';
 
 /// Logical sizes of the devices this app actually has to survive. The small
 /// phone and the landscape rows are where fixed-height layouts break; the
@@ -48,6 +51,7 @@ const devices = <String, Size>{
 
 Map<String, Widget Function()> get screens => {
   'splash': () => const SplashScreen(),
+  'tryActivity': () => const TryActivityScreen(),
   'welcome': () => const WelcomeScreen(),
   'login': () => const LoginScreen(),
   'register': () => const RegisterScreen(),
@@ -89,7 +93,10 @@ Future<List<String>> audit(
 
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        ttsServiceProvider.overrideWithValue(SilentTts()),
+      ],
       child: MaterialApp(
         theme: AppTheme.light,
         builder: (context, child) => MediaQuery(

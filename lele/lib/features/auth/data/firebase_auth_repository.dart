@@ -265,7 +265,7 @@ String appleLinkErrorMessage(String code) {
     case 'credential-already-in-use':
     case 'account-exists-with-different-credential':
     case 'email-already-in-use':
-      return 'Este Apple ID já está conectado a outra conta do Lelê. Saia e '
+      return 'Este Apple ID já está conectado a outra conta do Letrando. Saia e '
           'entre pela conta que já usa Apple; as contas não são unidas '
           'automaticamente.';
     case 'requires-recent-login':

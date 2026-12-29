@@ -27,7 +27,7 @@ class MobileNotificationPlatform implements NotificationPlatform {
     android: AndroidNotificationDetails(
       'lele_parent_updates',
       'Avisos para os pais',
-      channelDescription: 'Lembretes e avisos do Lelê, sem dados das crianças.',
+      channelDescription: 'Lembretes e avisos do Letrando, sem dados das crianças.',
       importance: Importance.high,
       priority: Priority.high,
       icon: 'ic_notification',
@@ -100,7 +100,7 @@ class MobileNotificationPlatform implements NotificationPlatform {
     // Only generic server-authored text; never interpolate child or profile data.
     await _local.show(
       id: id.hashCode & 0x7fffffff,
-      title: message.notification?.title ?? 'Lelê',
+      title: message.notification?.title ?? 'Letrando',
       body: message.notification?.body ?? 'Há uma novidade no painel dos pais.',
       notificationDetails: _details,
       payload: 'parent-dashboard',
@@ -149,7 +149,7 @@ class MobileNotificationPlatform implements NotificationPlatform {
   @override
   Future<void> showDemo() => _local.show(
     id: 71001,
-    title: 'Lelê • Demonstração',
+    title: 'Letrando • Demonstração',
     body:
         'Um pouquinho por dia, uma grande descoberta! Abra o painel dos pais.',
     notificationDetails: _details,

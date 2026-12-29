@@ -29,7 +29,7 @@ class _AppleAccountLinkButtonState
       if (!mounted) return;
       switch (result) {
         case AppleAccountLinkOutcome.linked:
-          _showMessage('Conta Apple conectada a esta conta do Lelê.');
+          _showMessage('Conta Apple conectada a esta conta do Letrando.');
           ref.invalidate(appleAccountLinkedProvider);
         case AppleAccountLinkOutcome.alreadyLinked:
           _showMessage('Esta conta já está conectada com Apple.');

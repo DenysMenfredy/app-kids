@@ -8,7 +8,7 @@ Future<bool?> showAppleAccountCreationPrompt(BuildContext context) =>
       context: context,
       barrierDismissible: false,
       builder: (context) => AlertDialog(
-        title: const Text('Você já tem uma conta no Lelê?'),
+        title: const Text('Você já tem uma conta no Letrando?'),
         content: const Text(
           'Se você já usa e-mail ou Google, entre nessa conta primeiro e '
           'conecte o Apple ID para manter o perfil e o progresso juntos.',
