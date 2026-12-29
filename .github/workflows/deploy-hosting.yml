@@ -1,0 +1,124 @@
+name: Deploy hosting (paused)
+
+# Manual, paused hosting deploy. Nothing here fires on a push, and this
+# workflow is intentionally disabled until the founder authorizes the hosting
+# deploy and a maintainer sets HOSTING_DEPLOY_ENABLED=true in the selected
+# GitHub Environment. It deploys Hosting only; backend Functions/rules/indexes
+# remain on deploy-backend.yml. See backend/docs/web-hosting-runbook.md.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Firebase/GitHub environment
+        type: choice
+        options: [dev, staging, production]
+        default: dev
+
+concurrency:
+  # Never cancel a deploy midway; queue behind the one in flight.
+  group: deploy-hosting-${{ inputs.environment }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write # mint the Workload Identity token; no JSON key exists
+
+jobs:
+  deploy-hosting:
+    name: Deploy Hosting to ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    env:
+      APP_ENV: ${{ inputs.environment }}
+      FIREBASE_PROJECT: ${{ inputs.environment == 'dev' && 'letrando-dev-app' || inputs.environment == 'staging' && 'letrando-staging-app' || 'letrando-production' }}
+    steps:
+      # First gate: without the explicit Environment variable the job fails
+      # before checkout, credentials or any deploy command.
+      - name: Check explicit hosting deploy authorization
+        env:
+          HOSTING_DEPLOY_ENABLED: ${{ vars.HOSTING_DEPLOY_ENABLED }}
+        run: |
+          if [ "$HOSTING_DEPLOY_ENABLED" != "true" ]; then
+            echo "::error::Deploy de Hosting pausado: HOSTING_DEPLOY_ENABLED não é 'true' no GitHub Environment '${{ inputs.environment }}'. Crie a variável somente após autorização explícita do founder (backend/docs/web-hosting-runbook.md)."
+            exit 1
+          fi
+
+      - name: Verify GitHub Environment deployment settings
+        env:
+          WIF_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          DEPLOY_SERVICE_ACCOUNT: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+        run: |
+          missing=0
+          if [ -z "$WIF_PROVIDER" ]; then
+            echo "::error::GCP_WORKLOAD_IDENTITY_PROVIDER is not set in the '${{ inputs.environment }}' environment. See backend/docs/web-hosting-runbook.md."
+            missing=1
+          fi
+          if [ -z "$DEPLOY_SERVICE_ACCOUNT" ]; then
+            echo "::error::GCP_DEPLOY_SERVICE_ACCOUNT is not set in the '${{ inputs.environment }}' environment. See backend/docs/web-hosting-runbook.md."
+            missing=1
+          fi
+          exit "$missing"
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: backend/.nvmrc
+          cache: npm
+          cache-dependency-path: backend/functions/package-lock.json
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.4
+          channel: stable
+          cache: true
+
+      - name: Install Flutter dependencies
+        working-directory: lele
+        run: flutter pub get
+
+      - name: Verify public Firebase web config for this environment
+        working-directory: lele
+        run: |
+          args=(
+            "--config=config/firebase.${APP_ENV}.json"
+            "--platform=web"
+            "--environment=${APP_ENV}"
+          )
+          if [ "$APP_ENV" != "dev" ]; then
+            args+=("--release")
+          fi
+          dart tool/verify_firebase_config.dart "${args[@]}"
+
+      - name: Build web (profile for dev, release for staging/production)
+        working-directory: lele
+        run: |
+          if [ "$APP_ENV" = "dev" ]; then
+            build_mode="--profile"
+          else
+            build_mode="--release"
+          fi
+          flutter build web "$build_mode" --no-web-resources-cdn --no-wasm-dry-run \
+            --dart-define-from-file="config/firebase.${APP_ENV}.json"
+
+      - name: Stamp and verify the static web build
+        working-directory: lele
+        run: |
+          node ../backend/scripts/web_build_version.mjs build/web
+          node ../backend/scripts/verify_web_build.mjs build/web
+          dart tool/audit_web_shell.dart --source=web --build=build/web
+
+      # Keyless: GitHub mints a short-lived OIDC token that GCP exchanges for
+      # credentials. No long-lived service-account key is stored anywhere.
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - name: Deploy Hosting only
+        working-directory: backend
+        run: |
+          npx --yes firebase-tools@13.35.1 deploy \
+            --only hosting \
+            --project "$FIREBASE_PROJECT" \
+            --non-interactive

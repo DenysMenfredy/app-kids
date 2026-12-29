@@ -249,10 +249,18 @@ https://letrando-dev-app.web.app,https://letrando-dev-app.firebaseapp.com
 
 Set it per environment in the Firebase Functions parameter config (for example
 `backend/functions/.env.<project-id>`; files matching `.env.*` stay
-gitignored, except the committed fake `.env.demo-letrando`). Do not reuse a
-dev/staging origin in production; origins are public configuration, but keep
-project-specific env files out of git and never put secrets in source, chat or
-PRs. Rules enforced by the helper and tests:
+gitignored, except the committed fake `.env.demo-letrando`) and in the GitHub
+Environment's `FUNCTIONS_ENV` variable. Current public values:
+
+| Environment | `WEB_ALLOWED_ORIGINS` | Status |
+| --- | --- | --- |
+| dev | `https://letrando-dev-app.web.app,https://letrando-dev-app.firebaseapp.com` | configured in GitHub Environment `dev` |
+| staging | `https://letrando-staging-app.web.app,https://letrando-staging-app.firebaseapp.com` | configured in GitHub Environment `staging` |
+| production | pending approved public domain/origins | `FUNCTIONS_ENV` not set yet |
+
+Do not reuse a dev/staging origin in production; origins are public
+configuration, but keep project-specific env files out of git and never put
+secrets in source, chat or PRs. Rules enforced by the helper and tests:
 
 - no wildcard (`*`) entries anywhere;
 - exact origins only (scheme, host and optional port), with `https` required
@@ -266,7 +274,10 @@ PRs. Rules enforced by the helper and tests:
 
 New environments must carry their own value before web calls are expected to
 work. Do not set or deploy this to production in F0; see
-`web-hosting-runbook.md` for the paused F1 Hosting plan. Local preview and
+`web-hosting-runbook.md` for the paused F1 Hosting plan. This workflow does not
+deploy Hosting: `.github/workflows/deploy-hosting.yml` is a separate manual
+workflow gated by `HOSTING_DEPLOY_ENABLED=true` per GitHub Environment (not
+created yet) and remains paused until founder authorization. Local preview and
 validation commands are in that same runbook.
 
 ## Running the deploy
