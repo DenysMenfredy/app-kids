@@ -190,10 +190,9 @@ for (const [key, expected] of [
 }
 
 const cacheHeaders = headersFor(firebase, "Cache-Control");
+const isNoCache = (value) => /no-cache|no-store/i.test(value);
 const globalNoCache = cacheHeaders.some(
-  (entry) =>
-    entry.source === "**" &&
-    /no-cache|no-store/.test(entry.value),
+  (entry) => entry.source === "**" && isNoCache(entry.value),
 );
 assert.ok(globalNoCache, "Cache-Control no-cache global (HTML/SPA) ausente");
 for (const name of [
@@ -203,23 +202,39 @@ for (const name of [
   "sw.js",
   "flutter_service_worker.js",
   "version.json",
+  "flutter_bootstrap.js",
+  "main.dart.js",
 ]) {
   assert.ok(
     cacheHeaders.some(
-      (entry) => entry.source.includes(name) && /no-cache|no-store/.test(entry.value),
+      (entry) => entry.source.includes(name) && isNoCache(entry.value),
     ),
     `Cache-Control no-cache ausente para ${name}`,
   );
 }
+// Flutter web outputs such as /assets/**, /canvaskit/** and /icons/** do not
+// carry content hashes in their names. Immutable/long max-age there would
+// strand returning visitors on stale files after a deploy while the versioned
+// service worker handles offline caching explicitly.
+const longLivedCache = cacheHeaders.filter(
+  (entry) =>
+    /immutable/i.test(entry.value) ||
+    /(?:max-age|s-maxage)\s*=\s*[1-9]\d*/i.test(entry.value),
+);
+assert.equal(
+  longLivedCache.length,
+  0,
+  `Cache-Control não pode usar immutable ou max-age longo em arquivos sem hash: ${JSON.stringify(longLivedCache)}`,
+);
 for (const folder of ["assets", "canvaskit", "icons"]) {
+  const entries = cacheHeaders.filter((entry) => entry.source.includes(folder));
   assert.ok(
-    cacheHeaders.some(
-      (entry) =>
-        entry.source.includes(folder) &&
-        /max-age=31536000/.test(entry.value) &&
-        /immutable/.test(entry.value),
-    ),
-    `Cache-Control longo ausente para ${folder}`,
+    entries.every((entry) => isNoCache(entry.value)),
+    `Cache-Control de ${folder} deve revalidar (no-cache), sem immutable`,
+  );
+  assert.ok(
+    globalNoCache || entries.some((entry) => isNoCache(entry.value)),
+    `Cache-Control no-cache ausente para ${folder}`,
   );
 }
 
@@ -247,7 +262,8 @@ console.log(
           "X-Frame-Options",
         ],
         cacheNoCache: true,
-        cacheImmutableAssets: true,
+        cacheImmutableAssets: false,
+        cacheUnversionedNoCache: true,
       },
     },
     null,
