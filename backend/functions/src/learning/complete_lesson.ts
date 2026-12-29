@@ -303,7 +303,6 @@ export const completeLesson = onCall(
       childId,
       lessonId,
       awarded: result.awarded,
-      streak: result.streak,
       nextLessonId: result.nextLessonId,
     });
 
