@@ -313,7 +313,8 @@ APP_CHECK_DEBUG_TOKEN=... npm run smoke:dev -- --project letrando-dev-app
 # Runbook: docs/backup-restore-alerts-runbook.md
 
 # Durable deletion worker smoke (Auth + Firestore + Storage emulators):
-# STORAGE_EMULATOR_HOST=http://127.0.0.1:9190 npm run test:deletion:smoke
+# STORAGE_BUCKET=demo-letrando.appspot.com \
+#   STORAGE_EMULATOR_HOST=http://127.0.0.1:9190 npm run test:deletion:smoke
 
 # Server analytics consent gate (Firestore emulator only):
 # FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 npm run test:analytics-consent:smoke

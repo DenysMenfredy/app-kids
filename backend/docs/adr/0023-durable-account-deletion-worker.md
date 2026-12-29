@@ -30,7 +30,11 @@ deadline is inferred here.
    `children` (including daily summaries/bookmarks), `childCreationRequests`,
    `devices`, `entitlements`, `notifications`, `notificationPreferences`,
    `learningProgress`, `activityAttempts`, `sessions`, `gamification`,
-   `assessmentResults` and `consent`. Delete the `billing/trial` document, the
+   `assessmentResults` and `consent`. Also delete the documents whose `uid`
+   matches in the top-level `scheduledNotifications`, `notificationTokens` and
+   `notificationInstallations` collections (amended 2026-12-29); an update-time
+   precondition keeps an installation already rebound to another account.
+   Delete the `billing/trial` document, the
    user document, objects under the Storage prefix `users/{uid}/`, and the Auth
    account. `auth/user-not-found` is success, so a retry after a partial Auth
    deletion converges.

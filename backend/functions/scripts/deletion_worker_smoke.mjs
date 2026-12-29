@@ -40,6 +40,31 @@ const db = getFirestore();
 const bucket = getStorage().bucket(bucketName);
 const users = [];
 
+// More queue jobs than one delete page, so the smoke exercises pagination.
+const QUEUE_JOBS = 205;
+
+async function seedTopLevelData(uid, queueJobs = 1) {
+  const batch = db.batch();
+  for (let index = 0; index < queueJobs; index++) {
+    batch.set(db.doc(`scheduledNotifications/daily_reminder_${uid}_${index}`), {
+      type: "daily_reminder", uid, status: "expired",
+    });
+  }
+  batch.set(db.doc(`notificationTokens/hash_${uid}`), { uid, deviceId: `device_${uid}` });
+  batch.set(db.doc(`notificationInstallations/device_${uid}`), {
+    uid, deviceId: `device_${uid}`, tokenHash: `hash_${uid}`,
+  });
+  await batch.commit();
+}
+
+async function countTopLevelData(uid) {
+  const counts = {};
+  for (const name of ["scheduledNotifications", "notificationTokens", "notificationInstallations"]) {
+    counts[name] = (await db.collection(name).where("uid", "==", uid).get()).size;
+  }
+  return counts;
+}
+
 async function createSyntheticUser(label) {
   const password = randomBytes(24).toString("base64url");
   const user = await auth.createUser({
@@ -100,12 +125,19 @@ async function cleanup(uid) {
     if (error.code !== "auth/user-not-found") throw error;
   }
   await db.recursiveDelete(db.doc(`users/${uid}`));
+  for (const name of ["scheduledNotifications", "notificationTokens", "notificationInstallations"]) {
+    const owned = await db.collection(name).where("uid", "==", uid).get();
+    for (const document of owned.docs) await document.ref.delete();
+  }
   await bucket.deleteFiles({ prefix: `users/${uid}/`, force: true });
 }
 
 try {
   const uid = await createSyntheticUser("worker");
   await seedDeletionData(uid);
+  await seedTopLevelData(uid, QUEUE_JOBS);
+  const otherUid = await createSyntheticUser("other");
+  await seedTopLevelData(otherUid);
 
   assert.equal(await processDeletion(uid), "completed");
   for (const path of [
@@ -120,6 +152,12 @@ try {
   ]) {
     await expectMissing(path);
   }
+  assert.deepEqual(await countTopLevelData(uid), {
+    scheduledNotifications: 0, notificationTokens: 0, notificationInstallations: 0,
+  });
+  assert.deepEqual(await countTopLevelData(otherUid), {
+    scheduledNotifications: 1, notificationTokens: 1, notificationInstallations: 1,
+  }, "another account's notification records must survive");
   assert.equal((await db.doc(`users/${uid}/subscriptions/sub_financial`).get()).exists, true);
   const tombstone = await db.doc(`users/${uid}/deletion/current`).get();
   assert.equal(tombstone.get("status"), "completed");
@@ -149,7 +187,7 @@ try {
   assert.equal(retryTombstone.get("status"), "completed");
   await expectMissing(`users/${retryUid}/children/child1`);
 
-  console.log("account deletion worker: explicit collections, Storage, Auth, financial placeholder, tombstone, late-callback guard and failed retry passed");
+  console.log("account deletion worker: explicit collections, top-level notification records, Storage, Auth, financial placeholder, tombstone, late-callback guard and failed retry passed");
 } finally {
   for (const uid of users) {
     await cleanup(uid);
