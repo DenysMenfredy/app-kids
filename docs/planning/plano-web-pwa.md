@@ -1,8 +1,8 @@
 # Plano Web + PWA do Letrando
 
 - Dono: CTO
-- Data: 29/12/2026
-- Base: `main` em `7b7cb7d` (PRs #22 a #29), Flutter 3.47.4
+- Data: 29/12/2026 (atualizado após deploy dev/staging e decisões do founder)
+- Base: `main` em `381f833` (F0 mesclado e backend dev/staging implantado), Flutter 3.47.4
 - Decisão de arquitetura: ADR 0029 (`backend/docs/adr/0029-web-pwa-channel.md`)
 - Regra: o caminho Android-first G1–G3 (ADR 0019) e a cobrança store-only do
   app (ADR 0017) seguem valendo; web/PWA tem ondas próprias e não autoriza
@@ -10,6 +10,30 @@
 - Insumos: avaliação do Mobile Engineer (`ef003557-5649-446d-b29e-8ad918cb4479`)
   e do Backend Engineer (`748fb1a9-f652-4776-96da-190937c1e583`), além de
   verificação local do CTO em 29/12/2026.
+
+## Status em 29/12/2026
+
+- **F0 concluído e mesclado:** PRs #31 (backend: CORS allowlist, Hosting local,
+  CSP/headers, CI web e smoke), #32 (Mobile: shell PWA pt-BR, service worker
+  versionado, guardrails web, teclado/foco e config fail-closed) e #36 (versão
+  do SW pelo conteúdo do build). Evidências em `docs/evidence/web/f0-*.md`.
+- **Backend dev/staging implantado:** runs verdes `52586361058` (dev, smoke
+  `dev-smoke-evidence` 11/11) e `52588048279` (staging); 24 Functions GEN_2 +
+  `onUserCreated` ativos, 24 serviços Cloud Run com 12 vCPU, Rules/Indexes/Storage
+  e seed de 218 documentos por ambiente. Produção foi revisada e não alterada.
+- **Decisões do founder (29/12/2026):**
+  1. MVP web gratuito e restrito ao módulo 1, sem compras no navegador;
+     Premium UID-wide continua vindo do Android.
+  2. Teto mensal de nuvem de R$ 550/mês confirmado; orçamento criado nesse
+     valor.
+- **Ainda pendentes de decisão do founder:** domínio próprio; D07/Jurídico/ECA
+  Digital; autorização específica para executar o runbook de console (Web
+  Apps, App Check, domínios de Auth, Hosting); Google Sign-In no web.
+- **F1 em andamento sem console:** Backend (workflow de deploy de Hosting
+  pausado com gate explícito, revisão de cache/CSP, caminho de configs públicas
+  fail-closed por ambiente e revisão do CORS) e Mobile (limpeza de sessão/cache
+  no web em logout/troca/exclusão, URLs limpas/deep links, PWA e testes web).
+  Nada de console, deploy de Hosting ou produção até autorização específica.
 
 ## 1. Resumo executivo
 
@@ -37,12 +61,13 @@ desbloqueia o web; usuário só-web fica no módulo gratuito até decisão futur
 Contas criadas só com Apple não entram no web no MVP (iOS está fora e o botão
 Apple fica oculto).
 
-**Primeiro passo:** iniciar F0 local agora (sem billing): Mobile entrega shell
-PWA + guardrails (manifest/índice pt-BR, service worker próprio, Crashlytics
-off no web, textos web, teclado/desktop básico, testes de config web); Backend
-entrega CORS allowlist + bloco `hosting` (preview local, sem deploy) + job web
-no CI. Em paralelo, o founder destrava billing (`OR_BACR2_59`), domínio,
-D07/legal e escopo grátis x pago.
+**Primeiro passo (atualizado em 29/12/2026):** F0 já está concluído e o
+backend dev/staging foi implantado. F1 avança em código/emulador no que não
+depende do console (workflow de Hosting pausado, cache/CSP, configs públicas
+fail-closed, CORS por ambiente, limpeza de sessão/cache no navegador, URLs
+limpas/deep links, PWA e testes web). O restante de F1 depende de autorização
+específica do founder para o runbook de console e para o deploy de Hosting; a
+lista exata está na seção 8.
 
 ```mermaid
 flowchart LR
@@ -141,12 +166,17 @@ Objetivo: deixar o build web confiável e testável localmente, sem tocar cloud.
 
 ### F1 — MVP web/PWA em dev/staging (depende de decisões e console) — 8–11 dias-dev adicionais
 
-Objetivo: MVP gratuito ponta a ponta contra Firebase real em dev/staging e navegadores suportados.
+Objetivo: MVP gratuito restrito ao módulo 1, ponta a ponta contra Firebase real em dev/staging e navegadores suportados; Premium UID-wide continua vindo do Android e não há compras no navegador.
 
-- **Console/owner (fora do esforço):** registrar Web Apps nos três projetos e fornecer configs públicas web; decidir/habilitar Google ou manter oculto; domínios autorizados de Auth; App Check reCAPTCHA; Blaze vinculado + autorização de deploy; domínio e D07.
-- **Mobile (6–8 dias-dev):** configs web fail-closed por ambiente; `ActionCodeSettings` em reset/verificação; fluxo de auth/consentimento/exclusão no navegador; limpeza de sessão/cache em logout/troca/exclusão; TTS/áudio (fallback visual e gesto do usuário); layout desktop/hover/teclado; URLs limpas e deep link; matriz de navegadores e dispositivos (Chrome/Edge Android/desktop, Safari iOS/iPadOS/macOS, Firefox desktop); acessibilidade (semântica, teclado, foco, leitor de tela, zoom, escala de texto); testes E2E de regressão web.
-- **Backend (2–3 dias-dev):** configs públicas e validação; Hosting config + deploy workflow com alvo hosting (pausado até autorização); headers/CSP/cache validados; E2E em staging com contas sintéticas, App Check e consentimento; documentação/runbook de deploy e rollback web.
-- **Pronto quando:** fluxo completo (cadastro → verificação → consentimento → criança → avaliação → lição → recompensa → biblioteca → dashboard → exclusão) passa em staging nos navegadores Tier 1; PWA instalável e shell offline; headers/segurança conferidos; nenhuma compra/push/Crashlytics expostos; evidência sem PII.
+**Pode andar sem console nesta rodada:** workflow de deploy de Hosting manual e pausado (`HOSTING_DEPLOY_ENABLED` só após autorização), revisão de cache/CSP, caminho de configs públicas fail-closed por ambiente, CORS allowlist por ambiente, limpeza de sessão/cache no navegador em logout/troca/exclusão, URLs limpas/deep links, PWA e testes web/emulador.
+
+**Depende do console/founder:** valores públicos das Web Apps, App Check reCAPTCHA, domínios de Auth, deploy de Hosting em dev/staging, E2E real em staging e Google Sign-In no web. O runbook de console permanece pausado até autorização específica.
+
+- **Console/owner (fora do esforço):** autorizar e executar o registro de Web Apps nos três projetos e fornecer configs públicas web; decidir/habilitar Google ou manter oculto; domínios autorizados de Auth; App Check reCAPTCHA; autorizar deploy de Hosting; decidir domínio e D07.
+- **Mobile (6–8 dias-dev):** configs web fail-closed por ambiente (valores públicos entram após console); `ActionCodeSettings` em reset/verificação (depende de domínios de Auth); fluxo de auth/consentimento/exclusão no navegador; limpeza de sessão/cache em logout/troca/exclusão; TTS/áudio (fallback visual e gesto do usuário); layout desktop/hover/teclado; URLs limpas e deep link; matriz de navegadores e dispositivos (Chrome/Edge Android/desktop, Safari iOS/iPadOS/macOS, Firefox desktop); acessibilidade (semântica, teclado, foco, leitor de tela, zoom, escala de texto); testes E2E de regressão web.
+- **Backend (2–3 dias-dev):** configs públicas e validação fail-closed; Hosting config + workflow de deploy de Hosting (pausado até autorização, gate explícito); headers/CSP/cache validados; revisão do CORS por ambiente; E2E em staging com contas sintéticas, App Check e consentimento (após console); documentação/runbook de deploy e rollback web.
+- **Pronto quando:** fluxo completo (cadastro → verificação → consentimento → criança → avaliação → lição → recompensa → biblioteca → dashboard → exclusão) passa em staging nos navegadores Tier 1; usuário não-Premium fica restrito ao módulo 1 e não vê compra; Premium vindo do Android desbloqueia o mesmo UID; PWA instalável e shell offline; headers/segurança conferidos; nenhuma compra/push/Crashlytics expostos; evidência sem PII.
+- **Observação de escopo:** a decisão do founder restringe o MVP gratuito ao módulo 1. A manutenção de livros gratuitos fora desse módulo, se ainda existir na biblioteca, precisa ser confirmada pelo founder/D07 antes de F2.
 
 ### F2 — Publicação e hardening (depende do owner) — 4–7 dias-dev
 
@@ -177,23 +207,68 @@ alertas e restore na nuvem (T20) seguem no gate G2 e não entram neste total.
 - Em paralelo, sem custo de cloud: decisão de escopo, registro de domínio (custo de registrar fica com o founder), textos D07/Jurídico, revisão ECA Digital.
 - **Sem autorização explícita do founder não fazemos:** criar billing, vincular Blaze, mexer no console, gerar chaves/segredos, fazer deploy ou publicar. Após autorização, registrar Web Apps e obter configs públicas/App Check no console é possível sem billing; o app real contra Functions só funciona com Blaze. Hosting estático e FCM têm cota gratuita no Spark, mas o deploy e o console seguem dependendo de autorização.
 
-## 8. Decisões do founder e primeiro passo
+## 8. Decisões do founder e autorizações pendentes
 
-| Decisão | Recomendação do CTO | Bloqueia |
+Atualizado em 29/12/2026 após o deploy dev/staging e as decisões do founder.
+
+| Decisão | Status em 29/12/2026 | Bloqueia |
 | --- | --- | --- |
-| Escopo grátis x pago | Web MVP grátis (módulo 1), sem compra no navegador; manter Premium UID-wide vindo do Android quando G3 existir | F1/F2 e texto do paywall |
-| Domínio | Registrar domínio próprio antes de F2; usar `*.web.app` em dev/staging | Links de privacidade/e-mail, marca e confiança em produção |
-| Billing/Blaze (`OR_BACR2_59`) | Resolver meio de pagamento, aprovar teto mensal (sugestão US$ 100/mês com alertas 50/80/100%) e autorizar vínculo aos 3 projetos/deploy | F1 staging real, deploy Hosting/Functions, App Check de produção |
-| D07/Jurídico/ECA Digital | Aprovar textos, versão de consentimento, retenção, matriz de dados web e avaliação ECA Digital | F2 lançamento público e bump de consentimento |
-| Console (Web Apps/App Check/Auth domains) | Autorizar o CEO/console a executar o runbook web e entregar apenas dados públicos | F1 |
-| Google no web | MVP só e-mail/senha; ocultar botão Google até habilitar OAuth/domínios | Não bloqueia o MVP; decisão de produto |
+| Escopo grátis x pago | **Decidido pelo founder:** MVP web gratuito e restrito ao módulo 1, sem compras no navegador; Premium UID-wide continua vindo do Android | Nada em F1; orienta textos do paywall, testes e escopo de produto |
+| Teto de nuvem / billing (`OR_BACR2_59`) | **Resolvido pelo founder:** billing ativo nos três projetos, teto mensal de R$ 550/mês confirmado e orçamento criado nesse valor; dev/staging implantados | Produção (preparação pendente abaixo) |
+| Domínio | **Em aberto:** usar `*.web.app`/`*.firebaseapp.com` em dev/staging; domínio próprio antes de F2/produção | Links de privacidade/e-mail, marca e confiança em produção |
+| D07/Jurídico/ECA Digital | **Em aberto:** textos, versão de consentimento, retenção, matriz de armazenamento no navegador/reCAPTCHA/logs do Hosting e avaliação ECA Digital | Lançamento público/F2 e eventual bump de consentimento |
+| Console (Web Apps/App Check/Auth domains/Hosting) | **Em aberto:** aguardando autorização específica do founder; nenhum runbook de console executado | Configs públicas web, App Check reCAPTCHA, Auth domains e deploy de Hosting |
+| Google no web | **Em aberto:** MVP mantém botão oculto até habilitar OAuth e domínios; se habilitar, prever fallback para Safari/ITP | Não bloqueia o MVP enquanto oculto |
+| Deploy de Hosting em dev/staging | **Em aberto:** workflow manual será preparado com gate explícito (`HOSTING_DEPLOY_ENABLED`) e permanecerá pausado até autorização | Publicação web em dev/staging |
+| Produção (backend/Hosting) | **Em aberto:** revisada e não alterada; faltam `FUNCTIONS_ENV`, secrets Stripe (reais ou placeholder, decisão do founder), repo `gcf-artifacts`, bindings IAM e APIs `firebaseextensions`/`deploymentmanager` | Deploy de produção |
 
-**Primeiro passo do time (F0, sem billing):**
+### Lista exata para o founder autorizar o runbook web
 
-1. **Mobile:** abrir branch/PR de fundação web/PWA com shell/manifest/SW customizado, Crashlytics off no web, textos web, teclado/foco básico e testes de config web, sem cloud.
-2. **Backend:** abrir branch/PR com CORS allowlist `WEB_ALLOWED_ORIGINS` + bloco Hosting (preview local) + job web no CI, sem deploy.
-3. **CTO:** consolidar os PRs de F0, registrar evidências em `docs/evidence/` e levar ao founder as decisões da tabela acima.
-4. **CEO/Founder:** responder escopo, domínio, D07 e billing; com billing resolvido, executar o registro dos Web Apps/App Check e autorizar o deploy de dev/staging.
+Nenhum item abaixo foi executado. A autorização é específica para o founder
+liberar o runbook de console/deploy em dev/staging, sem tocar produção.
+
+1. **Executar o runbook de console em dev e staging:** registrar/consultar Web
+   Apps, configurar App Check e domínios de Auth e revisar o Hosting desses
+   projetos. Produção fica fora desta autorização.
+2. **Registrar as Web Apps e entregar apenas os valores públicos por ambiente:**
+   `FIREBASE_WEB_APP_ID`, `FIREBASE_WEB_API_KEY`, `FIREBASE_AUTH_DOMAIN` e
+   `APP_CHECK_RECAPTCHA_SITE_KEY` (e, se Google for aprovado,
+   `GOOGLE_WEB_CLIENT_ID`). Nunca enviar chaves privadas, service accounts ou
+   secrets por chat/repo; o app já valida os quatro campos de forma
+   fail-closed.
+3. **Aprovar o provedor de App Check web:** reCAPTCHA v3 ou Enterprise para
+   novas integrações; confirmar que o custo/uso cabe no teto confirmado de
+   R$ 550/mês (Enterprise tem cota gratuita de 10 mil avaliações/mês, com
+   risco de bloqueio por adblock/redes restritivas).
+4. **Autorizar os domínios de Auth/Hosting de dev/staging:** usar
+   `https://letrando-dev-app.web.app`/`.firebaseapp.com` e equivalente de
+   staging nas origens permitidas e nos links de continuidade; domínio próprio
+   continua decisão separada para F2/produção.
+5. **Decidir Google Sign-In no web:** manter oculto no MVP (recomendado) ou
+   autorizar habilitar o provedor OAuth e os domínios autorizados; se
+   habilitar, prever fallback de redirect para Safari/ITP.
+6. **Aprovar D07/Jurídico/ECA Digital antes de lançamento público:** textos,
+   versão de consentimento, retenção, matriz de dados do navegador/reCAPTCHA/
+   logs do Hosting e URL pública de privacidade. O runbook técnico de
+   dev/staging pode avançar com domínio padrão, mas nada é publicado ao público
+   sem este gate.
+7. **Autorizar o deploy de Hosting em dev/staging** depois que os valores
+   públicos estiverem aplicados e o workflow pausado revisado (variável
+   `HOSTING_DEPLOY_ENABLED=true` no GitHub Environment). Deploy de produção
+   exige autorização separada e a preparação de `FUNCTIONS_ENV`, secrets,
+   repo `gcf-artifacts`, bindings IAM e APIs.
+
+**Andamento do time (29/12/2026):**
+
+1. **Concluído:** F0 (PRs #31, #32 e #36) e deploy dev/staging do backend com
+   smoke de dev 11/11; evidência consolidada em
+   `Shared/plans/backend-deploy-dev-staging-2026-12-29.md`.
+2. **Em andamento (sem console):** PRs de Backend (workflow de Hosting pausado,
+   cache/CSP, configs públicas fail-closed por ambiente, revisão do CORS) e
+   Mobile (limpeza de sessão/cache no web, URLs limpas/deep links, PWA e testes
+   web), com evidência em `docs/evidence/web/`.
+3. **Bloqueado:** itens 1 a 7 acima dependem de autorização/decisão do founder;
+   não há deploy de Hosting, console, produção ou segredo real nesta rodada.
 
 ## 9. Evidências locais desta avaliação (29/12/2026)
 

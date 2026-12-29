@@ -1,7 +1,8 @@
 # ADR 0029 — Web + PWA como segundo canal do Letrando
 
-Date: 2026-12-29 · Status: aceito pelo CTO para planejamento e execução local;
-publicação e decisões comerciais dependem do founder (ver "Decisões abertas")
+Date: 2026-12-29 · Status: aceito pelo CTO; F0 concluído e F1 adiantado em
+código/emulador; publicação, console e decisões comerciais dependem do founder
+(ver "Decisões do founder e pendências")
 
 ## Contexto
 
@@ -62,9 +63,11 @@ Estado do repositório em `main` (`7b7cb7d`, PRs #22 a #29):
    (G1–G3) e o iOS segue fora; o ADR 0017 continua valendo para compras: o web
    nasce sem aquisição e sem checkout externo.
 3. **Escopo do MVP web/PWA (W1):** experiência de aprendizagem gratuita
-   (módulo 1 e livros gratuitos conforme política atual), login
-   e-mail/senha, consentimento parental, perfis, avaliação, lições, biblioteca,
-   painel dos pais e exclusão de conta. Google Sign-In no web só entra depois
+   restrita ao módulo 1, sem compras no navegador (decisão do founder em
+   29/12/2026), login e-mail/senha, consentimento parental, perfis, avaliação,
+   lições, painel dos pais e exclusão de conta. Se a biblioteca gratuita atual
+   incluir livros fora do módulo 1, a manutenção deles no web depende de
+   confirmação do founder/D07. Google Sign-In no web só entra depois
    de habilitar o provedor e os domínios autorizados; até lá o botão fica
    oculto ou desabilitado com mensagem clara, e o popup precisa de fallback
    ou teste em Safari/ITP (hoje não há redirect). Contas criadas só com Apple
@@ -142,21 +145,31 @@ publicação/hardening), ou 2–3 semanas de calendário com Mobile e Backend em
 paralelo depois de destravadas as decisões do founder e o console. Estimativas
 preliminares, a confirmar após F0.
 
-## Decisões abertas (founder)
+## Decisões do founder e pendências (atualizado em 29/12/2026)
 
-- **Escopo grátis x pago:** confirmar web MVP somente grátis (recomendado) ou
-  condicionar o lançamento ao G3 pago; definir se e quando haverá cobrança web.
-- **Domínio:** registrar domínio e definir DNS/URLs de privacidade e links de
-  e-mail; até lá, dev/staging usam subdomínios `web.app`/`firebaseapp.com`.
-- **Billing/Blaze:** resolver `OR_BACR2_59`, aprovar teto mensal (recomendação:
-  US$ 100/mês com alertas em 50/80/100%, sem promessa de corte automático) e
-  autorizar o vínculo aos três projetos e o primeiro deploy.
-- **D07/Jurídico:** aprovar textos, versão de consentimento, retenção/exclusão,
-  matriz de armazenamento no navegador/reCAPTCHA/logs e avaliação ECA Digital.
-- **Console:** autorizar o registro dos Web Apps nos três projetos Firebase,
-  chaves públicas web, App Check reCAPTCHA e domínios autorizados de Auth.
-- **Google no web:** decidir se entra no MVP (exige habilitar provedor OAuth e
-  origens autorizadas) ou se o botão fica oculto até depois.
+- **Resolvido — Escopo grátis x pago:** web MVP gratuito e restrito ao módulo 1,
+  sem compras no navegador; Premium UID-wide continua vindo do Android. Se a
+  biblioteca gratuita atual incluir livros fora do módulo 1, confirmar com o
+  founder/D07 antes de F2.
+- **Resolvido — Billing/Blaze (`OR_BACR2_59`):** billing ativo nos três
+  projetos; teto mensal de nuvem de R$ 550/mês confirmado e orçamento criado
+  nesse valor; dev/staging implantados. Produção segue não alterada.
+- **Em aberto — Domínio:** registrar domínio e definir DNS/URLs de privacidade e
+  links de e-mail; até lá, dev/staging usam `web.app`/`firebaseapp.com`.
+- **Em aberto — D07/Jurídico/ECA Digital:** aprovar textos, versão de
+  consentimento, retenção/exclusão, matriz de armazenamento no
+  navegador/reCAPTCHA/logs e avaliação ECA Digital.
+- **Em aberto — Console:** autorização específica do founder para registrar Web
+  Apps, obter configs públicas web, configurar App Check reCAPTCHA e domínios
+  autorizados de Auth/Hosting em dev/staging (produção fora desta autorização).
+  Nada de console foi executado.
+- **Em aberto — Google no web:** manter o botão oculto no MVP (recomendado) ou
+  habilitar o provedor OAuth e origens autorizadas, com fallback para Safari.
+- **Em aberto — Deploy de Hosting:** workflow manual pausado com gate explícito
+  (`HOSTING_DEPLOY_ENABLED`); só roda após configs públicas aplicadas e
+  autorização do founder. Produção exige preparação e autorização separadas
+  (`FUNCTIONS_ENV`, secrets Stripe, repo `gcf-artifacts`, bindings IAM e APIs
+  `firebaseextensions`/`deploymentmanager`).
 
 ## Consequências
 
@@ -165,7 +178,12 @@ preliminares, a confirmar após F0.
 - O ADR 0017 continua válido para Mobile; o botão de compra no web fica
   desabilitado e o texto do paywall precisa deixar claro que assinatura ativa
   é gerenciada no app Android/loja.
-- Nada de billing, console, segredo, deploy ou publicação é executado por este
-  ADR; a execução de F0 pode começar localmente assim que o plano for aceito.
-- O primeiro passo é F0 (Mobile + Backend em paralelo) e, em paralelo, o
-  founder destravar billing, domínio, D07 e escopo.
+- Nada de console, segredo, deploy de Hosting ou publicação é executado por
+  este ADR sem autorização específica do founder. O backend dev/staging foi
+  implantado em 29/12/2026 com o billing já aprovado; F0 (shell PWA, CORS,
+  Hosting local, CSP/headers e CI web) está concluído.
+- O próximo passo é F1: adiantar em código/emulador o que não depende do
+  console (workflow de Hosting pausado, cache/CSP, configs fail-closed, CORS
+  por ambiente, sessão/cache web, URLs limpas, PWA e testes) e aguardar as
+  autorizações do founder listadas em `docs/planning/plano-web-pwa.md` para o
+  runbook de console e deploy de Hosting.
