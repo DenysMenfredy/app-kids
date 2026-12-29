@@ -1,6 +1,14 @@
 {
   "indexes": [
     {
+      "collectionGroup": "deletion",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "nextAttemptAt", "order": "ASCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "scheduledNotifications",
       "queryScope": "COLLECTION",
       "fields": [

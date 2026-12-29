@@ -14,7 +14,9 @@ deadline is inferred here.
 ## Decision
 
 1. Run a scheduled sweep every 15 minutes over collection-group tombstones in
-   `requested`, `failed` or `processing`. It reads at most 50 candidates per
+   `requested`, `failed` or `processing` whose `nextAttemptAt` has passed,
+   oldest first (amended 2026-12-29: without the due filter, 50 jobs in backoff
+   could starve the ones that were ready). It reads at most 50 candidates per
    invocation and processes them one at a time; one failed job does not abort
    the batch.
 2. Claim one tombstone in a Firestore transaction before doing any deletion:
@@ -69,7 +71,8 @@ deadline is inferred here.
    claim. The worker logs only job counts, status and error codes — no email,
    child data, tokens or raw provider payloads.
 7. The sweep needs Cloud Scheduler and the collection-group index on
-   `deletion.status`. No cloud deploy is performed by this change; the worker
+   `deletion(status, nextAttemptAt)`. While that index is still building after a
+   deploy the sweep fails and the next run picks the same jobs up. No cloud deploy is performed by this change; the worker
    is exercised locally against the emulators.
 
 ## Consequences and remaining gates
