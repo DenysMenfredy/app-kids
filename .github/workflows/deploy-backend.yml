@@ -38,6 +38,7 @@ jobs:
         env:
           WIF_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           DEPLOY_SERVICE_ACCOUNT: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+          FUNCTIONS_ENV: ${{ vars.FUNCTIONS_ENV }}
         run: |
           missing=0
           if [ -z "$WIF_PROVIDER" ]; then
@@ -46,6 +47,10 @@ jobs:
           fi
           if [ -z "$DEPLOY_SERVICE_ACCOUNT" ]; then
             echo "::error::GCP_DEPLOY_SERVICE_ACCOUNT is not set in the '${{ inputs.environment }}' environment. See backend/docs/deploy-dev-runbook.md."
+            missing=1
+          fi
+          if [ -z "$FUNCTIONS_ENV" ]; then
+            echo "::error::FUNCTIONS_ENV is not set in the '${{ inputs.environment }}' environment. See backend/docs/deploy-dev-runbook.md."
             missing=1
           fi
           exit "$missing"
@@ -80,6 +85,19 @@ jobs:
         with:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      # Non-secret params (config.ts). Without them a non-interactive deploy
+      # stops on the first param that has no default. Secrets never go here:
+      # they live in Secret Manager.
+      - name: Write the Functions params for this environment
+        env:
+          FUNCTIONS_ENV: ${{ vars.FUNCTIONS_ENV }}
+        run: |
+          if printf '%s\n' "$FUNCTIONS_ENV" | grep -qE '^[[:space:]]*(export[[:space:]]+)?STRIPE_(SECRET_KEY|WEBHOOK_SECRET)[[:space:]]*='; then
+            echo "::error::FUNCTIONS_ENV must not contain Stripe secrets; use Secret Manager."
+            exit 1
+          fi
+          printf '%s\n' "$FUNCTIONS_ENV" > "backend/functions/.env.$FIREBASE_PROJECT"
 
       - name: Deploy rules, indexes, storage and functions
         working-directory: backend
