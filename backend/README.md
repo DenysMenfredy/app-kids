@@ -7,7 +7,7 @@ MVP backend for the Letrando literacy app (Flutter client in `../lele`).
 
 ```
 backend/
-├── firebase.json              # Firestore/Storage/Functions/emulator config
+├── firebase.json              # Firestore/Storage/Functions/Hosting/emulator config
 ├── .firebaserc                # letrando-dev-app / letrando-staging-app / letrando-production aliases
 ├── firestore.rules            # client trust boundary (§12–§14)
 ├── firestore.indexes.json
@@ -358,7 +358,11 @@ and ADR 0017 for the current gates; do not place server credentials in the app.
    `firebase functions:secrets:set STRIPE_SECRET_KEY --project <env>` and
    `STRIPE_WEBHOOK_SECRET`.
 3. Params (`.env.<project>` files or deploy prompts):
-   `STRIPE_PRICE_FOUNDER_MONTHLY|QUARTERLY|ANNUAL`, `CHECKOUT_RETURN_URL`.
+   `STRIPE_PRICE_FOUNDER_MONTHLY|QUARTERLY|ANNUAL`, `CHECKOUT_RETURN_URL`,
+   `WEB_ALLOWED_ORIGINS` (comma-separated exact web origins, no wildcard;
+   https outside the emulator; public config, never a secret). Local web/PWA
+   Hosting preview and the paused F1 deploy plan are in
+   `docs/web-hosting-runbook.md`.
 4. Point the Stripe webhook endpoint at the deployed `stripeWebhook` URL and
    subscribe to: `checkout.session.completed`, `customer.subscription.*`,
    `invoice.paid`, `invoice.payment_failed`.

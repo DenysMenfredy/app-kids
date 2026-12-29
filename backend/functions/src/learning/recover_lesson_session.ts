@@ -5,12 +5,12 @@ import { mayCompleteLesson } from "../domain/lesson_completion";
 import { scoredActivities } from "../domain/lesson_content";
 import { ActivityProgress, isActivityComplete } from "../domain/lesson_sessions";
 import { db, paths } from "../lib/firestore";
-import { enforceAppCheck, requireAuth, requireString } from "../lib/guards";
+import { callableOptions, requireAuth, requireString } from "../lib/guards";
 import { hasLessonAccess } from "./lesson_access";
 import { readLessonBundle, requireSessionBundle } from "./lesson_bundle";
 
 /** Resumes a durable run from server evidence, without crediting offline time. */
-export const recoverLessonSession = onCall({ enforceAppCheck }, async (request) => {
+export const recoverLessonSession = onCall(callableOptions(), async (request) => {
   const uid = requireAuth(request);
   const childId = requireString(request.data?.childId, "childId", { maxLength: 64 });
   const sessionId = requireString(request.data?.sessionId, "sessionId", { maxLength: 64 });

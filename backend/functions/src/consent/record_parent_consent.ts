@@ -7,7 +7,7 @@ import {
 } from "../domain/consent";
 import { requireNoPendingDeletion } from "../lib/deletion";
 import { db, paths } from "../lib/firestore";
-import { enforceAppCheck, requireAuth } from "../lib/guards";
+import { callableOptions, requireAuth } from "../lib/guards";
 import { log } from "../lib/logger";
 
 /**
@@ -20,7 +20,7 @@ import { log } from "../lib/logger";
  * second write, while a new text version resets `acceptedAt`.
  */
 export const recordParentConsent = onCall(
-  { enforceAppCheck },
+  callableOptions(),
   async (request) => {
     const uid = requireAuth(request);
     await requireNoPendingDeletion(uid);

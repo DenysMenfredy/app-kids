@@ -3,7 +3,7 @@ import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { checkoutReturnUrl, stripeSecretKey } from "../config";
 import { requireNoPendingDeletion } from "../lib/deletion";
 import { db, paths } from "../lib/firestore";
-import { enforceAppCheck, requireAuth } from "../lib/guards";
+import { callableOptions, requireAuth } from "../lib/guards";
 import { log } from "../lib/logger";
 import { stripeProvider } from "./stripe_provider";
 
@@ -13,10 +13,7 @@ import { stripeProvider } from "./stripe_provider";
  * subscription records — never from client input.
  */
 export const createCustomerPortal = onCall(
-  {
-    enforceAppCheck,
-    secrets: [stripeSecretKey],
-  },
+  callableOptions({ secrets: [stripeSecretKey] }),
   async (request) => {
     const uid = requireAuth(request);
     await requireNoPendingDeletion(uid);

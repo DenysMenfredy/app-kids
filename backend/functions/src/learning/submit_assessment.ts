@@ -13,7 +13,7 @@ import {
 } from "../domain/assessment";
 import { requireParentCanCollectChildData } from "../lib/parent_guard";
 import { DEFAULT_ASSESSMENT_ID, db, paths } from "../lib/firestore";
-import { enforceAppCheck, requireAuth, requireString } from "../lib/guards";
+import { callableOptions, requireAuth, requireString } from "../lib/guards";
 import { log } from "../lib/logger";
 import { canAccessModuleForUser } from "./lesson_access";
 
@@ -25,7 +25,7 @@ import { canAccessModuleForUser } from "./lesson_access";
  * module can't be chosen on-device (spec §22 constraints 1 and 6).
  */
 export const submitAssessment = onCall(
-  { enforceAppCheck },
+  callableOptions(),
   async (request) => {
     const uid = requireAuth(request);
     const childId = requireString(request.data?.childId, "childId", {

@@ -22,7 +22,7 @@ import { sessionClockPatch } from "./session_clock";
 import { requireParentCanCollectChildData } from "../lib/parent_guard";
 import { db, paths } from "../lib/firestore";
 import { findNextLessonId } from "./next_lesson";
-import { enforceAppCheck, requireAuth, requireString } from "../lib/guards";
+import { callableOptions, requireAuth, requireString } from "../lib/guards";
 import { log } from "../lib/logger";
 import { hasLessonAccess } from "./lesson_access";
 import { readLessonBundle, requireSessionBundle } from "./lesson_bundle";
@@ -36,7 +36,7 @@ import { scoredActivities } from "../domain/lesson_content";
  * content. The reward transaction is idempotent per child and lesson.
  */
 export const completeLesson = onCall(
-  { enforceAppCheck },
+  callableOptions(),
   async (request) => {
     const uid = requireAuth(request);
     const lessonId = requireString(request.data?.lessonId, "lessonId", {

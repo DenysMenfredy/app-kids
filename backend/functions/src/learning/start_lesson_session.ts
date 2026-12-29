@@ -9,7 +9,7 @@ import {
 } from "../notifications/daily_missions";
 import { requireParentCanCollectChildData } from "../lib/parent_guard";
 import { db, paths } from "../lib/firestore";
-import { enforceAppCheck, requireAuth, requireString } from "../lib/guards";
+import { callableOptions, requireAuth, requireString } from "../lib/guards";
 import { hasLessonAccess } from "./lesson_access";
 import { readLessonBundle, requireSessionBundle } from "./lesson_bundle";
 import { lessonFingerprint } from "../domain/lesson_content";
@@ -17,7 +17,7 @@ import { createHash } from "node:crypto";
 
 /** Creates the server-owned evidence record for one lesson run. */
 export const startLessonSession = onCall(
-  { enforceAppCheck },
+  callableOptions(),
   async (request) => {
     const uid = requireAuth(request);
     const childId = requireString(request.data?.childId, "childId", {

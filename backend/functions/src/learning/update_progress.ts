@@ -4,7 +4,7 @@ import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { mayUpdateLessonProgress } from "../domain/progress_transition";
 import { requireParentCanCollectChildData } from "../lib/parent_guard";
 import { db, paths } from "../lib/firestore";
-import { enforceAppCheck, requireAuth, requireString } from "../lib/guards";
+import { callableOptions, requireAuth, requireString } from "../lib/guards";
 import { log } from "../lib/logger";
 
 /**
@@ -14,7 +14,7 @@ import { log } from "../lib/logger";
  * against the published activity content.
  */
 export const updateProgress = onCall(
-  { enforceAppCheck },
+  callableOptions(),
   async (request) => {
     const uid = requireAuth(request);
     const lessonId = requireString(request.data?.lessonId, "lessonId", {
