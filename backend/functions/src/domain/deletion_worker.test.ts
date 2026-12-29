@@ -5,6 +5,7 @@ import {
   DELETION_PRESERVED_USER_COLLECTIONS,
   DELETION_RETRY_BASE_MS,
   DELETION_RETRY_MAX_MS,
+  DELETION_TOP_LEVEL_UID_COLLECTIONS,
   DELETION_USER_COLLECTIONS,
   DELETION_WORKER_LEASE_MS,
   deletionClaimDecision,
@@ -69,5 +70,13 @@ describe("deletion worker claim policy", () => {
     assert.ok(!(DELETION_USER_COLLECTIONS as readonly string[]).includes("deletion"));
     assert.deepEqual(DELETION_PRESERVED_USER_COLLECTIONS, ["subscriptions", "deletion"]);
     assert.ok(DELETION_WORKER_LEASE_MS > 0);
+  });
+
+  it("covers top-level notification records but not the financial mappings", () => {
+    assert.deepEqual([...DELETION_TOP_LEVEL_UID_COLLECTIONS].sort(), [
+      "notificationInstallations",
+      "notificationTokens",
+      "scheduledNotifications",
+    ]);
   });
 });

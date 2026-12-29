@@ -6,6 +6,7 @@ import { getStorage } from "firebase-admin/storage";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 
 import {
+  DELETION_TOP_LEVEL_UID_COLLECTIONS,
   DELETION_USER_COLLECTIONS,
   DELETION_WORKER_LEASE_MS,
   FINANCIAL_RETENTION_PLACEHOLDER,
@@ -25,9 +26,35 @@ function errorCode(error: unknown): string {
   return error instanceof Error ? error.name : "unknown";
 }
 
+const TOP_LEVEL_DELETE_PAGE_SIZE = 200;
+
 /**
- * Deletes explicit child/user collections, the user document, user-prefixed
- * Storage objects and the Auth account. It deliberately does not touch
+ * Deletes the user's documents from top-level collections. The update-time
+ * precondition protects an installation rebound to another account between the
+ * read and the delete: the batch fails and the job retries with a fresh query.
+ */
+async function deleteTopLevelUserDocuments(uid: string): Promise<void> {
+  const firestore = db();
+  for (const collection of DELETION_TOP_LEVEL_UID_COLLECTIONS) {
+    const owned = firestore
+      .collection(collection)
+      .where("uid", "==", uid)
+      .limit(TOP_LEVEL_DELETE_PAGE_SIZE);
+    for (;;) {
+      const snapshot = await owned.get();
+      if (snapshot.empty) break;
+      const batch = firestore.batch();
+      for (const document of snapshot.docs) {
+        batch.delete(document.ref, { lastUpdateTime: document.updateTime });
+      }
+      await batch.commit();
+    }
+  }
+}
+
+/**
+ * Deletes explicit child/user collections, top-level notification records,
+ * the user document, user-prefixed Storage objects and the Auth account. It deliberately does not touch
  * `subscriptions`, the `deletion` tombstone or the top-level Stripe mappings:
  * those are the minimal financial reconciliation placeholder pending D07.
  */
@@ -38,6 +65,7 @@ async function deleteUserData(uid: string): Promise<void> {
       firestore.collection(`users/${uid}/${collection}`),
     );
   }
+  await deleteTopLevelUserDocuments(uid);
   // Trial eligibility is not a financial record; remove it explicitly.
   await firestore.doc(paths.billingTrial(uid)).delete();
 

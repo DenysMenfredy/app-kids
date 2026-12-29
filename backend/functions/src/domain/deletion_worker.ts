@@ -31,6 +31,16 @@ export const DELETION_USER_COLLECTIONS = [
   "consent",
 ] as const;
 
+/**
+ * Server-only top-level collections whose documents carry the owner in `uid`.
+ * They live outside `users/{uid}`, so deleting the user tree misses them.
+ */
+export const DELETION_TOP_LEVEL_UID_COLLECTIONS = [
+  "scheduledNotifications",
+  "notificationTokens",
+  "notificationInstallations",
+] as const;
+
 export const DELETION_PRESERVED_USER_COLLECTIONS = [
   "subscriptions",
   "deletion",
