@@ -29,6 +29,7 @@ export const DELETION_USER_COLLECTIONS = [
   "gamification",
   "assessmentResults",
   "consent",
+  "migrations",
 ] as const;
 
 /**

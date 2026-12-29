@@ -96,6 +96,7 @@ async function seedDeletionData(uid, status = "requested", attempts = 0) {
   await db.doc(`users/${uid}/entitlements/premium`).set({ active: true });
   await db.doc(`users/${uid}/billing/trial`).set({ state: "consumed" });
   await db.doc(`users/${uid}/consent/current`).set({ textVersion: "d07-placeholder-v1" });
+  await db.doc(`users/${uid}/migrations/primaryChild`).set({ childId: "child1" });
   await db.doc(`users/${uid}/subscriptions/sub_financial`).set({
     provider: "stripe",
     amountCents: 1990,
@@ -151,6 +152,7 @@ try {
     `users/${uid}/entitlements/premium`,
     `users/${uid}/billing/trial`,
     `users/${uid}/consent/current`,
+    `users/${uid}/migrations/primaryChild`,
   ]) {
     await expectMissing(path);
   }
