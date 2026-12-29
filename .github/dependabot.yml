@@ -18,17 +18,10 @@ updates:
       npm-minor-patch:
         update-types: [minor, patch]
 
-  # Gradle is left out: those versions move together with the Flutter SDK.
-  - package-ecosystem: pub
-    directory: /lele
-    schedule:
-      interval: monthly
-      timezone: America/Sao_Paulo
-    open-pull-requests-limit: 3
-    groups:
-      pub-minor-patch:
-        update-types: [minor, patch]
-
+  # pub is left out: Dependabot resolves with its own Flutter SDK, so its
+  # pubspec.lock never matches the pinned one and CI rejects it. Upgrade app
+  # packages with `flutter pub upgrade` on the project's SDK instead.
+  # Gradle is left out too: those versions move together with the Flutter SDK.
   - package-ecosystem: github-actions
     directory: /
     schedule:
