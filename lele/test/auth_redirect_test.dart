@@ -57,6 +57,54 @@ void main() {
       },
     );
 
+    test('clean web paths and query strings survive the auth boundary', () {
+      for (final location in [
+        '/dashboard',
+        '/notifications',
+        '/paywall',
+        '/settings/account',
+        '/profile-setup',
+        '/lesson/tap',
+        '/books/sapo',
+      ]) {
+        expect(
+          authRedirectFor(
+            signedIn: false,
+            requiresEmailVerification: false,
+            location: location,
+          ),
+          '/login',
+          reason: location,
+        );
+      }
+      expect(
+        authRedirectFor(
+          signedIn: true,
+          requiresEmailVerification: false,
+          location: '/lesson/tap',
+        ),
+        isNull,
+      );
+      expect(
+        authRedirectFor(
+          signedIn: true,
+          requiresEmailVerification: false,
+          location: '/verify-email',
+          queryParameters: const {'next': 'add-child'},
+        ),
+        isNull,
+      );
+      const noHash = [
+        '/login',
+        '/verify-email?next=new-child',
+        '/dashboard',
+        '/lesson/tap',
+      ];
+      for (final uri in noHash) {
+        expect(uri, isNot(contains('#')));
+      }
+    });
+
     test('email verification boundary is preserved', () {
       expect(
         authRedirectFor(

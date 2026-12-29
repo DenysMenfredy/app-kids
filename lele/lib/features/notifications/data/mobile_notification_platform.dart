@@ -158,7 +158,7 @@ class MobileNotificationPlatform implements NotificationPlatform {
 
   @override
   Future<String?> token() async {
-    if (!remoteEnabled) return null;
+    if (!remoteEnabled || !supported) return null;
     await FirebaseMessaging.instance.setAutoInitEnabled(true);
     if (platform == 'ios' &&
         await FirebaseMessaging.instance.getAPNSToken() == null) {
@@ -169,7 +169,7 @@ class MobileNotificationPlatform implements NotificationPlatform {
 
   @override
   Future<void> stopRemote() async {
-    if (!remoteEnabled) return;
+    if (!remoteEnabled || !supported) return;
     await FirebaseMessaging.instance.setAutoInitEnabled(false);
     await FirebaseMessaging.instance.deleteToken();
   }

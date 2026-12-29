@@ -42,10 +42,7 @@ void main() {
       'service worker is versioned, precaches the shell and bypasses Firebase',
       () {
         final source = File('web/sw.js').readAsStringSync();
-        expect(
-          RegExp("const SW_VERSION = '[^']+'").hasMatch(source),
-          isTrue,
-        );
+        expect(RegExp("const SW_VERSION = '[^']+'").hasMatch(source), isTrue);
         final core = audit.coreShellEntries(source);
         expect(
           core,
@@ -118,6 +115,20 @@ void main() {
         throwsFormatException,
       );
     });
+
+    test(
+      'shell resolves from the root base and falls back for clean routes',
+      () {
+        final index = File('web/index.html').readAsStringSync();
+        expect(index, contains('<base href="\$FLUTTER_BASE_HREF">'));
+        final sw = File('web/sw.js').readAsStringSync();
+        expect(sw, contains("request.mode === 'navigate'"));
+        expect(sw, contains('return fallbackNavigation();'));
+        expect(sw, contains('cache.match(INDEX_URL)'));
+        final pwa = File('web/pwa.js').readAsStringSync();
+        expect(pwa, contains('document.baseURI'));
+      },
+    );
 
     test('index uses brand metadata and keeps browser zoom enabled', () {
       final source = File('web/index.html').readAsStringSync();

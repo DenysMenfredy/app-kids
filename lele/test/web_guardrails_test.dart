@@ -12,6 +12,9 @@ import 'package:lele/features/auth/presentation/google_sign_in_button.dart';
 import 'package:lele/features/auth/presentation/login_screen.dart';
 import 'package:lele/features/auth/presentation/or_divider.dart';
 import 'package:lele/features/auth/presentation/register_screen.dart';
+import 'package:lele/features/learning/domain/module_access.dart';
+import 'package:lele/features/paywall/application/store_catalog_provider.dart';
+import 'package:lele/features/paywall/domain/plan.dart';
 import 'package:lele/features/paywall/presentation/paywall_screen.dart';
 import 'package:lele/features/settings/data/account_deletion_service.dart';
 import 'package:lele/features/settings/domain/account_deletion.dart';
@@ -59,6 +62,40 @@ void main() {
       expect(portraitLockEnabled(isWeb: false), isTrue);
     });
 
+    test('path URL strategy is applied on web only', () {
+      var calls = 0;
+      configureWebUrlStrategy(isWeb: true, usePath: () => calls++);
+      expect(calls, 1);
+      configureWebUrlStrategy(isWeb: false, usePath: () => calls++);
+      expect(calls, 1);
+    });
+
+    test(
+      'first-module-free and UID-wide Premium rules do not depend on web',
+      () {
+        for (var module = 1; module <= 7; module++) {
+          expect(
+            canOpenModule(
+              moduleNumber: module,
+              premium: false,
+              firebaseEnabled: true,
+            ),
+            module == 1,
+            reason: 'non-premium module $module',
+          );
+          expect(
+            canOpenModule(
+              moduleNumber: module,
+              premium: true,
+              firebaseEnabled: true,
+            ),
+            isTrue,
+            reason: 'Android-origin Premium module $module',
+          );
+        }
+      },
+    );
+
     test('Crashlytics is unsupported on web even with Firebase enabled', () {
       expect(
         crashReportingSupportedFor(useFirebase: true, isWeb: true),
@@ -104,6 +141,7 @@ void main() {
     test('main.dart guards the portrait lock behind the web policy', () {
       final source = File('lib/main.dart').readAsStringSync();
       expect(source, contains('if (portraitLockEnabled(isWeb: kIsWeb))'));
+      expect(source, contains('configureWebUrlStrategy(isWeb: kIsWeb);'));
       expect(
         RegExp(
           r'await SystemChrome\.setPreferredOrientations',
@@ -193,7 +231,7 @@ void main() {
         await tester.pump();
 
         expect(
-          find.textContaining('gerenciada no app para Android'),
+          find.textContaining('A assinatura do Lelê é gerenciada no app'),
           findsOneWidget,
         );
         expect(find.textContaining('não realiza compras'), findsOneWidget);
@@ -208,6 +246,55 @@ void main() {
         expect(button.enabled, isFalse);
       },
     );
+
+    testWidgets(
+      'paywall on web hides plans and keeps checkout disabled even with a catalog',
+      (tester) async {
+        final container = ProviderContainer(
+          overrides: [
+            isWebProvider.overrideWithValue(true),
+            storeCatalogProvider.overrideWithValue(const [
+              Plan(
+                id: 'annual',
+                name: 'Anual',
+                subtitle: '12 meses',
+                price: 'R\$ 99,90',
+              ),
+            ]),
+          ],
+        );
+        addTearDown(container.dispose);
+        expect(container.read(storeCatalogProvider), hasLength(1));
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const MaterialApp(home: PaywallScreen()),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.text('Anual'), findsNothing);
+        expect(find.text('R\$ 99,90'), findsNothing);
+        expect(
+          find.textContaining('gerenciada no app para Android'),
+          findsOneWidget,
+        );
+        expect(find.text('Assinatura pelo app Android'), findsOneWidget);
+        final button = tester.widget<LeleButton>(
+          find.widgetWithText(LeleButton, 'Assinatura pelo app Android'),
+        );
+        expect(button.enabled, isFalse);
+      },
+    );
+
+    test('web catalog defaults to empty so no purchase can be offered', () {
+      final container = ProviderContainer(
+        overrides: [isWebProvider.overrideWithValue(true)],
+      );
+      addTearDown(container.dispose);
+      expect(container.read(storeCatalogProvider), isEmpty);
+    });
 
     testWidgets(
       'account settings on web uses Android/Google Play copy and link',

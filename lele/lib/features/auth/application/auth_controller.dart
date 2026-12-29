@@ -1,8 +1,12 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/consent/parent_consent.dart';
 import '../../../core/firebase/firebase_providers.dart';
+import '../../../core/platform/platform_providers.dart';
+import '../../../core/storage/account_local_state.dart';
+import '../../../core/storage/local_storage.dart';
 import '../../lesson/application/lesson_session_controller.dart';
 import '../../notifications/application/notification_controller.dart';
 import '../../session/application/session_controller.dart';
@@ -78,6 +82,10 @@ class AuthController {
 
   Future<void> signOut() async {
     final repository = _repository;
+    final isWeb = _ref.read(isWebProvider);
+    // Capture the UID before signing out: Firebase Auth clears currentUser
+    // during signOut, and the web cleanup must remove only this parent's keys.
+    final uid = repository.currentUserId;
     try {
       try {
         await _ref.read(notificationControllerProvider).detachForSignOut();
@@ -85,7 +93,24 @@ class AuthController {
         await _ref.read(lessonSessionProvider).clearRecoveryForSignOut();
       }
     } finally {
-      await repository.signOut();
+      try {
+        if (isWeb && uid != null) {
+          await clearAccountLocalState(
+            _ref.read(sharedPreferencesProvider),
+            uid,
+          );
+        }
+      } catch (error) {
+        // A local-storage failure must not leave the parent signed in on a
+        // shared browser.
+        if (kDebugMode) {
+          debugPrint(
+            'Falha ao limpar o estado local do UID no logout web: $error',
+          );
+        }
+      } finally {
+        await repository.signOut();
+      }
     }
   }
 }

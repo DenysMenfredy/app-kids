@@ -17,6 +17,7 @@ import 'firebase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  configureWebUrlStrategy(isWeb: kIsWeb);
   if (portraitLockEnabled(isWeb: kIsWeb)) {
     await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   }
