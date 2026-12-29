@@ -1,0 +1,40 @@
+# Version updates. Security updates are switched on in the repository settings
+# and do not wait for this schedule.
+#
+# Minor and patch bumps arrive as one PR per ecosystem; each major arrives on
+# its own, because those need a changelog read.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories:
+      - /backend/functions
+      - /backend/test/rules
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 3
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+
+  # Gradle is left out: those versions move together with the Flutter SDK.
+  - package-ecosystem: pub
+    directory: /lele
+    schedule:
+      interval: monthly
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 3
+    groups:
+      pub-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 3
+    groups:
+      actions:
+        patterns: ['*']
