@@ -34,8 +34,8 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
   bool _busy = false;
   bool _showReauth = false;
   String? _error;
-  bool _analyticsBusy = false;
-  String? _analyticsError;
+  bool _consentBusy = false;
+  String? _consentError;
   AccountDeletionResult? _pending;
   String? _requestId;
 
@@ -280,38 +280,43 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
     await signOut();
   }
 
-  Future<void> _setCrashReporting(bool enabled) async {
-    if (_analyticsBusy) return;
+  Future<void> _setCrashReporting(bool enabled) => _savePurposes(
+    (status) => consentPurposesWithAnalytics(status: status, enabled: enabled),
+  );
+
+  Future<void> _setUsageData(bool enabled) => _savePurposes(
+    (status) => consentPurposesWithUsageData(status: status, enabled: enabled),
+  );
+
+  Future<void> _savePurposes(
+    Map<String, bool> Function(ParentConsentStatus status) purposesFrom,
+  ) async {
+    if (_consentBusy) return;
     final status = ref.read(parentConsentStatusProvider).asData?.value;
     if (status == null || status.required) {
       setState(
-        () => _analyticsError =
+        () => _consentError =
             'Não foi possível carregar o consentimento atual. Tente novamente.',
       );
       return;
     }
     setState(() {
-      _analyticsBusy = true;
-      _analyticsError = null;
+      _consentBusy = true;
+      _consentError = null;
     });
     try {
       await ref
           .read(parentConsentServiceProvider)
-          .record(
-            purposes: consentPurposesWithAnalytics(
-              status: status,
-              enabled: enabled,
-            ),
-          );
+          .record(purposes: purposesFrom(status));
       if (!mounted) return;
       ref.invalidate(parentConsentStatusProvider);
-      setState(() => _analyticsBusy = false);
+      setState(() => _consentBusy = false);
     } catch (error) {
       logConsentFailure(error);
       if (mounted) {
         setState(() {
-          _analyticsBusy = false;
-          _analyticsError =
+          _consentBusy = false;
+          _consentError =
               'Não foi possível salvar sua escolha. Verifique a conexão e tente novamente.';
         });
       }
@@ -363,11 +368,10 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
     final consentState = ref.watch(parentConsentStatusProvider);
     final consent = consentState.asData?.value;
     final analyticsEnabled = consent?.analyticsAllowed ?? false;
-    final canToggleAnalytics =
-        crashSupported &&
-        consent != null &&
-        !consent.required &&
-        !_analyticsBusy;
+    final usageDataSupported = ref.watch(usageDataSupportedProvider);
+    final usageDataEnabled = consent?.usageDataAllowed ?? false;
+    final canChangeConsent =
+        consent != null && !consent.required && !_consentBusy;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Configurações da conta'),
@@ -387,63 +391,74 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
               Text(service.email!, style: AppTextStyles.body),
               const SizedBox(height: AppSpacing.xl),
             ],
-            if (crashSupported) ...[
+            if (crashSupported || usageDataSupported) ...[
               Text(
                 'Privacidade e diagnóstico',
                 style: AppTextStyles.screenTitle,
               ),
               const SizedBox(height: AppSpacing.md),
               Text(
-                'Quando ativado, o app envia relatórios técnicos de falhas ao '
-                'Firebase Crashlytics: registro do erro, modelo do aparelho, '
-                'versão do Android e do app e identificadores técnicos da '
-                'instalação. Não enviamos nome, e-mail, dados da criança nem '
-                'identificadores dela. A coleta fica desligada até você ativar '
-                'aqui e pode ser desativada a qualquer momento.',
+                'Estas opções começam desligadas. O app funciona igual sem '
+                'elas, e você pode mudar de ideia a qualquer momento.',
                 style: AppTextStyles.body.copyWith(height: 1.4),
               ),
-              const SizedBox(height: AppSpacing.sm),
-              SwitchListTile(
-                key: const Key('crash-reporting-switch'),
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Enviar relatórios de erro'),
-                subtitle: Text(
-                  _analyticsBusy
-                      ? 'Salvando...'
-                      : consentState.isLoading
-                      ? 'Carregando...'
-                      : analyticsEnabled
-                      ? 'Ativado'
-                      : 'Desativado',
+              if (crashSupported)
+                _OptionalDataSwitch(
+                  switchKey: const Key('crash-reporting-switch'),
+                  title: 'Enviar relatórios de erro',
+                  description:
+                      'Quando o app falha, envia ao Firebase Crashlytics o '
+                      'registro do erro, modelo do aparelho, versão do '
+                      'Android e do app e identificadores técnicos da '
+                      'instalação. Não enviamos nome, e-mail, dados da '
+                      'criança nem identificadores dela.',
+                  value: analyticsEnabled,
+                  saving: _consentBusy,
+                  loading: consentState.isLoading,
+                  onChanged: canChangeConsent ? _setCrashReporting : null,
                 ),
-                value: analyticsEnabled,
-                onChanged: canToggleAnalytics ? _setCrashReporting : null,
-              ),
+              if (usageDataSupported)
+                _OptionalDataSwitch(
+                  switchKey: const Key('usage-data-switch'),
+                  title: 'Compartilhar dados de uso',
+                  description:
+                      'Quando uma lição ou avaliação termina, registra qual '
+                      'foi, a pontuação, a duração, a sequência de dias e o '
+                      'módulo indicado (e se o plano gratuito o limitou), '
+                      'junto ao código interno da sua conta. '
+                      'Usamos para melhorar o Letrando. Não incluímos nome, '
+                      'e-mail nem o código da criança.',
+                  value: usageDataEnabled,
+                  saving: _consentBusy,
+                  loading: consentState.isLoading,
+                  onChanged: canChangeConsent ? _setUsageData : null,
+                ),
               if (consentState.hasError ||
                   consentState.hasValue && consent == null)
                 Text(
-                  'Não foi possível carregar o consentimento atual. A coleta '
-                  'permanece desligada.',
+                  'Não foi possível carregar o consentimento atual. Estas '
+                  'opções permanecem desligadas.',
                   style: AppTextStyles.bodySmall.copyWith(
                     color: AppColors.redDark,
                   ),
                 ),
-              if (_analyticsError != null) ...[
+              if (_consentError != null) ...[
                 const SizedBox(height: AppSpacing.sm),
                 Semantics(
                   liveRegion: true,
                   child: Text(
-                    _analyticsError!,
+                    _consentError!,
                     style: AppTextStyles.bodySmall.copyWith(
                       color: AppColors.redDark,
                     ),
                   ),
                 ),
               ],
-              if (kDebugMode &&
+              if (crashSupported &&
+                  kDebugMode &&
                   _crashSmokeEnabled &&
                   analyticsEnabled &&
-                  !_analyticsBusy) ...[
+                  !_consentBusy) ...[
                 const SizedBox(height: AppSpacing.sm),
                 OutlinedButton(
                   key: const Key('crash-smoke-test'),
@@ -573,6 +588,60 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// One optional data choice: what is sent, in full, next to its own switch.
+class _OptionalDataSwitch extends StatelessWidget {
+  const _OptionalDataSwitch({
+    required this.switchKey,
+    required this.title,
+    required this.description,
+    required this.value,
+    required this.saving,
+    required this.loading,
+    required this.onChanged,
+  });
+
+  final Key switchKey;
+  final String title;
+  final String description;
+  final bool value;
+  final bool saving;
+  final bool loading;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: AppSpacing.md),
+        SwitchListTile(
+          key: switchKey,
+          contentPadding: EdgeInsets.zero,
+          title: Text(title),
+          subtitle: Text(
+            saving
+                ? 'Salvando...'
+                : loading
+                ? 'Carregando...'
+                : value
+                ? 'Ativado'
+                : 'Desativado',
+          ),
+          value: value,
+          onChanged: onChanged,
+        ),
+        Text(
+          description,
+          style: AppTextStyles.bodySmall.copyWith(
+            color: AppColors.textMuted,
+            height: 1.4,
+          ),
+        ),
+      ],
     );
   }
 }

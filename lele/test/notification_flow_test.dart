@@ -164,7 +164,12 @@ void main() {
       platform.permission = true;
       await controller.enable();
       expect(consent.records, [
-        {'notifications': true, 'marketing': true, 'analytics': true},
+        {
+          'notifications': true,
+          'marketing': true,
+          'analytics': true,
+          'usageData': false,
+        },
       ]);
       expect(consentChanges, 1);
       expect(controller.enabled, isTrue);
@@ -179,7 +184,12 @@ void main() {
       consent.failRecord = true;
       await controller.enable();
       expect(consent.records, [
-        {'notifications': true, 'marketing': true, 'analytics': true},
+        {
+          'notifications': true,
+          'marketing': true,
+          'analytics': true,
+          'usageData': false,
+        },
       ]);
       expect(controller.enabled, isFalse);
       expect(controller.registered, isFalse);
@@ -214,7 +224,12 @@ void main() {
         controller.preferences.copyWith(dailyReminder: true),
       );
       expect(consent.records, [
-        {'notifications': true, 'marketing': true, 'analytics': true},
+        {
+          'notifications': true,
+          'marketing': true,
+          'analytics': true,
+          'usageData': false,
+        },
       ]);
       expect(consentChanges, 1);
       expect(repository.stored.dailyReminder, isTrue);

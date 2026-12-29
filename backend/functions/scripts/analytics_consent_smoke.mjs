@@ -40,11 +40,11 @@ async function check(name, fn) {
   console.log(`PASS ${name}`);
 }
 
-function consent(analytics, overrides = {}) {
+function consent(usageData, overrides = {}) {
   return {
     schemaVersion: 1,
     textVersion: "d07-placeholder-v1",
-    purposes: { notifications: true, marketing: false, analytics },
+    purposes: { notifications: true, marketing: false, analytics: false, usageData },
     origin: "parent_app",
     uid,
     acceptedAt: Timestamp.now(),
@@ -63,14 +63,14 @@ try {
     assert.equal(captured.length, 0);
   });
 
-  await check("consent with analytics false is a no-op", async () => {
+  await check("consent with usageData false is a no-op", async () => {
     await db.doc(`users/${uid}/consent/current`).set(consent(false));
     captured.length = 0;
     assert.equal(await trackServerEvent("lesson_completed", uid, { lessonId: "lesson_001" }), false);
     assert.equal(captured.length, 0);
   });
 
-  await check("outdated consent version is a no-op even with analytics true", async () => {
+  await check("outdated consent version is a no-op even with usageData true", async () => {
     await db.doc(`users/${uid}/consent/current`).set(
       consent(true, { textVersion: "d07-placeholder-0" }),
     );
@@ -79,7 +79,7 @@ try {
     assert.equal(captured.length, 0);
   });
 
-  await check("current consent with analytics true emits redacted structured event", async () => {
+  await check("current consent with usageData true emits redacted structured event", async () => {
     await db.doc(`users/${uid}/consent/current`).set(consent(true));
     captured.length = 0;
     const logged = await trackServerEvent("lesson_completed", uid, {
@@ -108,16 +108,16 @@ try {
     }
   });
 
-  await check("turning analytics off stops subsequent events without touching accepted ones", async () => {
+  await check("turning usageData off stops subsequent events without touching accepted ones", async () => {
     await db.doc(`users/${uid}/consent/current`).update({
-      "purposes.analytics": false,
+      "purposes.usageData": false,
     });
     captured.length = 0;
     assert.equal(await trackServerEvent("assessment_completed", uid, { score: 1 }), false);
     assert.equal(captured.length, 0);
   });
 
-  await check("any deletion tombstone blocks analytics even with analytics true", async () => {
+  await check("any deletion tombstone blocks analytics even with usageData true", async () => {
     await db.doc(`users/${uid}/consent/current`).set(consent(true));
     await db.doc(`users/${uid}/deletion/current`).set({
       schemaVersion: 1,
@@ -132,10 +132,10 @@ try {
     assert.equal(captured.length, 0);
   });
 
-  await check("other purposes enabled without analytics do not allow events", async () => {
+  await check("crash reports and other purposes without usageData do not allow events", async () => {
     await db.doc(`users/${uid}/deletion/current`).delete();
     await db.doc(`users/${uid}/consent/current`).set(consent(false, {
-      purposes: { notifications: true, marketing: true, analytics: false },
+      purposes: { notifications: true, marketing: true, analytics: true },
     }));
     captured.length = 0;
     assert.equal(await trackServerEvent("lesson_completed", uid, { lessonId: "lesson_001" }), false);

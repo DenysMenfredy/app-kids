@@ -1,7 +1,7 @@
 import { consentAllowsPurpose } from "./consent";
 
 /**
- * Server analytics is opt-in per parent consent (ADR 0020 / ADR 0028).
+ * Server usage events are opt-in through the `usageData` purpose (ADR 0028).
  * Missing, outdated or purpose-disabled consent fails closed; an account
  * with any deletion tombstone must not emit analytics either.
  */
@@ -11,5 +11,5 @@ export function serverEventAllowed(
   uid: string,
 ): boolean {
   if (deletionExists) return false;
-  return consentAllowsPurpose(consentRecord, uid, "analytics");
+  return consentAllowsPurpose(consentRecord, uid, "usageData");
 }

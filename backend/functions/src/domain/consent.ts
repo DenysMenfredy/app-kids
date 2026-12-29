@@ -15,7 +15,17 @@ export const SUPPORTED_CONSENT_TEXT_VERSIONS = [
   CURRENT_CONSENT_TEXT_VERSION,
 ] as const;
 
-export const CONSENT_PURPOSES = ["notifications", "marketing", "analytics"] as const;
+/**
+ * `analytics` keeps the meaning parents saw when they turned it on: technical
+ * crash reports from the device. `usageData` covers server usage events
+ * (ADR 0028) and is a separate choice.
+ */
+export const CONSENT_PURPOSES = [
+  "notifications",
+  "marketing",
+  "analytics",
+  "usageData",
+] as const;
 export type ConsentPurpose = (typeof CONSENT_PURPOSES)[number];
 export type ConsentPurposes = Record<ConsentPurpose, boolean>;
 
@@ -51,12 +61,19 @@ function hasExactKeys(value: Record<string, unknown>, allowed: readonly string[]
   return keys.length === allowed.length && keys.every((key) => allowed.includes(key));
 }
 
+/**
+ * Records and clients from before `usageData` omit it. They were never asked,
+ * so it reads as false instead of invalidating the whole consent.
+ */
 export function parseConsentPurposes(value: unknown): ConsentPurposes | null {
-  if (!isPlainObject(value) || !hasExactKeys(value, CONSENT_PURPOSES)) return null;
+  if (!isPlainObject(value)) return null;
+  const complete: Record<string, unknown> = { usageData: false, ...value };
+  if (!hasExactKeys(complete, CONSENT_PURPOSES)) return null;
   const purposes = {} as ConsentPurposes;
   for (const purpose of CONSENT_PURPOSES) {
-    if (typeof value[purpose] !== "boolean") return null;
-    purposes[purpose] = value[purpose];
+    const allowed = complete[purpose];
+    if (typeof allowed !== "boolean") return null;
+    purposes[purpose] = allowed;
   }
   return purposes;
 }

@@ -16,7 +16,9 @@ import {
 const uid = "parent_uid";
 const valid = {
   textVersion: CURRENT_CONSENT_TEXT_VERSION,
-  purposes: { notifications: true, marketing: false, analytics: true },
+  purposes: {
+    notifications: true, marketing: false, analytics: true, usageData: false,
+  },
   origin: "parent_app",
 };
 
@@ -29,7 +31,7 @@ const currentRecord = {
 };
 
 describe("parent consent input", () => {
-  it("accepts the current version, all three purposes and an allowlisted origin", () => {
+  it("accepts the current version, every purpose and an allowlisted origin", () => {
     assert.deepEqual(parseParentConsentInput(valid), valid);
   });
 
@@ -59,14 +61,27 @@ describe("parent consent input", () => {
 
   it("keeps all optional purposes explicit and independent", () => {
     for (const purpose of CONSENT_PURPOSES) {
-      const purposes = { notifications: false, marketing: false, analytics: false };
+      const purposes = {
+        notifications: false, marketing: false, analytics: false, usageData: false,
+      };
       purposes[purpose] = true;
       assert.deepEqual(parseConsentPurposes(purposes), purposes);
     }
     assert.equal(purposesEqual(valid.purposes, { ...valid.purposes }), true);
     assert.equal(purposesEqual(valid.purposes, {
-      notifications: true, marketing: true, analytics: true,
+      notifications: true, marketing: true, analytics: true, usageData: false,
     }), false);
+  });
+
+  it("reads purposes from before usageData as not allowing it", () => {
+    const legacy = { notifications: true, marketing: false, analytics: true };
+    assert.deepEqual(parseConsentPurposes(legacy), { ...legacy, usageData: false });
+    assert.equal(parseConsentPurposes({ ...legacy, usageData: undefined }), null);
+    assert.equal(consentRefusal({ ...currentRecord, purposes: legacy }, uid), null);
+    assert.equal(
+      consentAllowsPurpose({ ...currentRecord, purposes: legacy }, uid, "usageData"),
+      false,
+    );
   });
 });
 

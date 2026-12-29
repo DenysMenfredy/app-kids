@@ -42,12 +42,14 @@ Future<void> _pumpSettings(
   WidgetTester tester,
   _FakeConsentService service, {
   bool supported = true,
+  bool usageData = false,
 }) async {
   _useTallView(tester);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         crashReportingSupportedProvider.overrideWithValue(supported),
+        usageDataSupportedProvider.overrideWithValue(usageData),
         parentConsentServiceProvider.overrideWithValue(service),
         parentConsentStatusProvider.overrideWith(
           (ref) => ref.watch(parentConsentServiceProvider).status(),
@@ -92,7 +94,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(service.records, [
-      {'notifications': true, 'marketing': false, 'analytics': true},
+      {
+        'notifications': true,
+        'marketing': false,
+        'analytics': true,
+        'usageData': false,
+      },
     ]);
     expect(_switchValue(tester), isTrue);
     expect(find.text('Ativado'), findsOneWidget);
@@ -119,7 +126,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(service.records, [
-        {'notifications': true, 'marketing': true, 'analytics': false},
+        {
+          'notifications': true,
+          'marketing': true,
+          'analytics': false,
+          'usageData': false,
+        },
       ]);
       expect(_switchValue(tester), isFalse);
       expect(find.text('Desativado'), findsOneWidget);
@@ -173,5 +185,53 @@ void main() {
     await _pumpSettings(tester, service, supported: false);
 
     expect(find.byKey(const Key('crash-reporting-switch')), findsNothing);
+    expect(find.text('Privacidade e diagnóstico'), findsNothing);
+  });
+
+  testWidgets('usage data is a separate choice from crash reports', (
+    tester,
+  ) async {
+    // A record from before the split: crash reports on, usage never asked.
+    final service = _FakeConsentService(
+      const ParentConsentStatus(
+        required: false,
+        purposes: {
+          'notifications': false,
+          'marketing': false,
+          'analytics': true,
+        },
+      ),
+    );
+    await _pumpSettings(tester, service, usageData: true);
+
+    SwitchListTile usage() => tester.widget<SwitchListTile>(
+      find.byKey(const Key('usage-data-switch')),
+    );
+    expect(_switchValue(tester), isTrue);
+    expect(usage().value, isFalse);
+    expect(find.textContaining('a pontuação, a duração'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('usage-data-switch')));
+    await tester.pumpAndSettle();
+    expect(usage().value, isTrue);
+
+    await tester.tap(find.byKey(const Key('crash-reporting-switch')));
+    await tester.pumpAndSettle();
+    expect(_switchValue(tester), isFalse);
+    expect(usage().value, isTrue);
+    expect(service.records.map((r) => (r!['analytics'], r['usageData'])), [
+      (true, true),
+      (false, true),
+    ]);
+  });
+
+  testWidgets('the web offers usage data without crash reports', (
+    tester,
+  ) async {
+    final service = _FakeConsentService(ParentConsentStatus.granted);
+    await _pumpSettings(tester, service, supported: false, usageData: true);
+
+    expect(find.byKey(const Key('crash-reporting-switch')), findsNothing);
+    expect(find.byKey(const Key('usage-data-switch')), findsOneWidget);
   });
 }
