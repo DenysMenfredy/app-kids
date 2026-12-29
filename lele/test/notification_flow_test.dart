@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lele/core/consent/parent_consent.dart';
+import 'package:lele/core/platform/platform_providers.dart';
 import 'package:lele/features/notifications/application/notification_controller.dart';
 import 'package:lele/features/notifications/domain/notification_ports.dart';
 import 'package:lele/features/notifications/domain/notification_preferences.dart';
@@ -368,4 +369,29 @@ void main() {
     expect(find.textContaining('21h e 6h59'), findsOneWidget);
     expect(platform.tokens, 0);
   });
+
+  testWidgets(
+    'web explains push is unavailable and hides activation controls',
+    (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            isWebProvider.overrideWithValue(true),
+            notificationControllerProvider.overrideWithValue(controller),
+          ],
+          child: const MaterialApp(home: NotificationSettingsScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining('O navegador ainda não recebe notificações push'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('abra o app para Android'), findsOneWidget);
+      expect(find.text('Ativar avisos neste aparelho'), findsNothing);
+      expect(find.text('Mostrar demonstração'), findsNothing);
+      expect(find.textContaining('Android e iOS'), findsNothing);
+    },
+  );
 }

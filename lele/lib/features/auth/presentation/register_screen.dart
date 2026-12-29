@@ -4,11 +4,13 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/router/app_router.dart';
 import '../../../core/config/app_config.dart';
+import '../../../core/platform/platform_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/lele_button.dart';
+import '../../../core/widgets/lele_pressable.dart';
 import '../../../core/widgets/lele_text_field.dart';
 import '../application/auth_controller.dart';
 import '../domain/auth_failure.dart';
@@ -157,6 +159,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final showGoogle = ref.watch(googleSignInAvailableProvider);
+    final showApple = AppleSignInButton.isSupported;
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -239,24 +243,27 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     : AppColors.orangeDark,
                 onPressed: _signUp,
               ),
-              const SizedBox(height: AppSpacing.md),
-              // Google asks for the provider to be offered where accounts
-              // are created, not only where they are entered. A parent who
-              // starts here and taps Google ends up in exactly the same
-              // place as one who fills the form: profile setup.
-              const OrDivider(),
-              const SizedBox(height: AppSpacing.md),
-              if (AppleSignInButton.isSupported) ...[
-                AppleSignInButton(
-                  onPressed: _busy ? null : _signUpWithApple,
-                  label: 'Continuar com Apple',
-                ),
+              if (showApple || showGoogle) ...[
                 const SizedBox(height: AppSpacing.md),
+                // Google asks for the provider to be offered where accounts
+                // are created, not only where they are entered. A parent who
+                // starts here and taps Google ends up in exactly the same
+                // place as one who fills the form: profile setup.
+                const OrDivider(),
+                const SizedBox(height: AppSpacing.md),
+                if (showApple) ...[
+                  AppleSignInButton(
+                    onPressed: _busy ? null : _signUpWithApple,
+                    label: 'Continuar com Apple',
+                  ),
+                  if (showGoogle) const SizedBox(height: AppSpacing.md),
+                ],
+                if (showGoogle)
+                  GoogleSignInButton(
+                    onPressed: _busy ? null : _signUpWithGoogle,
+                    label: 'Criar conta com Google',
+                  ),
               ],
-              GoogleSignInButton(
-                onPressed: _busy ? null : _signUpWithGoogle,
-                label: 'Criar conta com Google',
-              ),
               const SizedBox(height: AppSpacing.xxxl),
               Center(
                 child: Text.rich(
@@ -267,15 +274,18 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     ),
                     children: [
                       WidgetSpan(
-                        child: GestureDetector(
+                        child: LelePressable(
                           onTap: _busy
                               ? null
                               : () => context.goNamed(AppRoutes.login),
-                          child: Text(
+                          builder: (context, state) => Text(
                             'Entrar',
                             style: AppTextStyles.bodySmall.copyWith(
                               fontWeight: FontWeight.w800,
                               color: AppColors.orangeDark,
+                              decoration: state.highlighted
+                                  ? TextDecoration.underline
+                                  : null,
                             ),
                           ),
                         ),

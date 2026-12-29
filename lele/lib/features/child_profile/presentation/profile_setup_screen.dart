@@ -9,6 +9,7 @@ import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/lele_button.dart';
+import '../../../core/widgets/lele_pressable.dart';
 import '../../../core/widgets/lele_text_field.dart';
 import '../../session/application/child_provider.dart';
 import '../../session/application/session_controller.dart';
@@ -181,9 +182,12 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
 
   Widget _ageChip(int age) {
     final selected = _age == age;
-    return GestureDetector(
+    return LelePressable(
       onTap: () => setState(() => _age = age),
-      child: AnimatedContainer(
+      selected: selected,
+      semanticLabel: '$age anos',
+      excludeSemantics: true,
+      builder: (context, state) => AnimatedContainer(
         duration: const Duration(milliseconds: 150),
         height: 54,
         alignment: Alignment.center,
@@ -191,10 +195,16 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
           color: selected ? AppColors.orange : AppColors.surface,
           borderRadius: BorderRadius.circular(AppRadius.field),
           border: Border.all(
-            color: selected ? AppColors.orange : AppColors.border,
+            color: state.focused
+                ? AppColors.textDark
+                : selected
+                ? AppColors.orange
+                : AppColors.border,
             width: 2,
           ),
           boxShadow: [
+            if (state.focused)
+              const BoxShadow(color: AppColors.orange, spreadRadius: 3),
             BoxShadow(
               color: selected ? AppColors.orangeDark : AppColors.border,
               offset: Offset(0, selected ? 4 : 3),
@@ -214,9 +224,12 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
 
   Widget _avatarChip(ChildAvatar avatar) {
     final selected = _avatar == avatar;
-    return GestureDetector(
+    return LelePressable(
       onTap: () => setState(() => _avatar = avatar),
-      child: AnimatedScale(
+      selected: selected,
+      semanticLabel: 'Avatar ${avatar.name}',
+      excludeSemantics: true,
+      builder: (context, state) => AnimatedScale(
         scale: selected ? 1.12 : 1,
         duration: const Duration(milliseconds: 200),
         child: Container(
@@ -226,9 +239,16 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
             color: avatar.color,
             shape: BoxShape.circle,
             border: Border.all(
-              color: selected ? AppColors.textDark : Colors.transparent,
+              color: state.focused
+                  ? AppColors.orange
+                  : selected
+                  ? AppColors.textDark
+                  : Colors.transparent,
               width: 4,
             ),
+            boxShadow: state.focused
+                ? const [BoxShadow(color: AppColors.orange, spreadRadius: 3)]
+                : null,
           ),
           child: const _AvatarFace(),
         ),

@@ -6,10 +6,12 @@ import 'package:go_router/go_router.dart';
 import '../../../app/router/app_router.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/firebase/firebase_providers.dart';
+import '../../../core/platform/platform_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/lele_button.dart';
+import '../../../core/widgets/lele_pressable.dart';
 import '../../../core/widgets/lele_text_field.dart';
 import '../application/auth_controller.dart';
 import '../domain/auth_failure.dart';
@@ -188,6 +190,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       }
     }
 
+    final showGoogle = ref.watch(googleSignInAvailableProvider);
+    final showApple = AppleSignInButton.isSupported;
+
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -238,10 +243,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               const SizedBox(height: AppSpacing.lg),
               Align(
                 alignment: Alignment.centerRight,
-                child: GestureDetector(
+                child: LelePressable(
                   onTap: _busy ? null : _resetPassword,
-                  behavior: HitTestBehavior.opaque,
-                  child: Padding(
+                  builder: (context, state) => Padding(
                     padding: const EdgeInsets.symmetric(
                       vertical: AppSpacing.xs,
                     ),
@@ -250,6 +254,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       style: AppTextStyles.bodySmall.copyWith(
                         fontWeight: FontWeight.w700,
                         color: AppColors.orangeDark,
+                        decoration: state.highlighted
+                            ? TextDecoration.underline
+                            : null,
                       ),
                     ),
                   ),
@@ -265,17 +272,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     : AppColors.orangeDark,
                 onPressed: _signIn,
               ),
-              const SizedBox(height: AppSpacing.md),
-              const OrDivider(),
-              const SizedBox(height: AppSpacing.md),
-              // Review guideline 4.8 asks for Sign in with Apple to be
-              // offered on equivalent terms to any other third-party
-              // sign-in: same size, same shape, immediately adjacent.
-              if (AppleSignInButton.isSupported) ...[
-                AppleSignInButton(onPressed: _busy ? null : _signInWithApple),
+              if (showApple || showGoogle) ...[
                 const SizedBox(height: AppSpacing.md),
+                const OrDivider(),
+                const SizedBox(height: AppSpacing.md),
+                // Review guideline 4.8 asks for Sign in with Apple to be
+                // offered on equivalent terms to any other third-party
+                // sign-in: same size, same shape, immediately adjacent.
+                if (showApple) ...[
+                  AppleSignInButton(onPressed: _busy ? null : _signInWithApple),
+                  if (showGoogle) const SizedBox(height: AppSpacing.md),
+                ],
+                if (showGoogle)
+                  GoogleSignInButton(
+                    onPressed: _busy ? null : _signInWithGoogle,
+                  ),
               ],
-              GoogleSignInButton(onPressed: _busy ? null : _signInWithGoogle),
               const SizedBox(height: AppSpacing.xxxl),
               Center(
                 child: Text.rich(
@@ -286,15 +298,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     children: [
                       WidgetSpan(
-                        child: GestureDetector(
+                        child: LelePressable(
                           onTap: _busy
                               ? null
                               : () => context.goNamed(AppRoutes.register),
-                          child: Text(
+                          builder: (context, state) => Text(
                             'Criar conta',
                             style: AppTextStyles.bodySmall.copyWith(
                               fontWeight: FontWeight.w800,
                               color: AppColors.orangeDark,
+                              decoration: state.highlighted
+                                  ? TextDecoration.underline
+                                  : null,
                             ),
                           ),
                         ),

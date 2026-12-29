@@ -56,6 +56,30 @@ add generated `FIREBASE_WEB_APP_ID`, `FIREBASE_WEB_API_KEY`,
 not supported. The default Firebase auth domain is currently required; a custom
 domain needs a separately reviewed allowlist, not weakening validation.
 
+Web/PWA notes:
+
+- Real web builds fail closed until the project has a registered Web App and a
+  public App Check reCAPTCHA site key from the console. Do not invent or commit
+  placeholder values as real configs; the current corporate configs are
+  Android-only until the console work is authorized.
+- Google Sign-In is hidden on web by default. After enabling the OAuth provider
+  and authorized domains in the console, opt in with
+  `--dart-define=WEB_GOOGLE_SIGN_IN_ENABLED=true`.
+- The web build targets the free experience: there is no checkout, web push,
+  analytics or Crashlytics. Subscriptions stay managed in the Android app
+  (Google Play).
+- Reproducible local demo/emulator build (no cloud, no wasm dry-run):
+
+```sh
+flutter build web --profile --no-web-resources-cdn --no-wasm-dry-run \
+  --dart-define=USE_FIREBASE=true --dart-define=USE_EMULATOR=true
+dart tool/audit_web_shell.dart --source=web --build=build/web
+```
+
+- A real build still uses `--release --no-web-resources-cdn --no-wasm-dry-run
+  --dart-define-from-file=config/firebase.<APP_ENV>.json`; validation rejects
+  missing web fields, placeholders, emulators and dev configs.
+
 The release workflow can select staging or production; tags select production.
 Use the corresponding GitHub Environment's signing and distribution settings.
 The configured release must never be uploaded to another Environment's project.

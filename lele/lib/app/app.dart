@@ -28,7 +28,7 @@ class _LeleAppState extends ConsumerState<LeleApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    if (AppConfig.useFirebase) {
+    if (ref.read(crashReportingSupportedProvider)) {
       installCrashReportingErrorHandlers(
         ref.read(crashReportingControllerProvider),
       );

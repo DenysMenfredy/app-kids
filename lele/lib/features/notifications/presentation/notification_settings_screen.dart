@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router/app_router.dart';
+import '../../../core/platform/platform_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/lele_button.dart';
 import '../application/notification_controller.dart';
@@ -25,10 +26,57 @@ class _NotificationSettingsState
   @override
   Widget build(BuildContext context) {
     final controller = ref.watch(notificationControllerProvider);
+    final isWeb = ref.watch(isWebProvider);
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
         final preferences = controller.preferences;
+        if (isWeb) {
+          return Scaffold(
+            appBar: AppBar(
+              title: const Text('Avisos para os pais'),
+              leading: IconButton(
+                tooltip: 'Voltar ao painel',
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () => context.goNamed(AppRoutes.dashboard),
+              ),
+            ),
+            body: SafeArea(
+              child: ListView(
+                padding: const EdgeInsets.all(24),
+                children: [
+                  const Icon(
+                    Icons.notifications_active_outlined,
+                    size: 60,
+                    color: AppColors.orange,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Uma ajudinha para manter o ritmo',
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Os avisos para os pais ficam no app Lelê para Android. '
+                    'O navegador ainda não recebe notificações push nesta '
+                    'versão; aprender continua disponível na web sem os '
+                    'avisos.',
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Para ativar ou desativar lembretes, abra o app para '
+                    'Android e entre em Avisos para os pais.',
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Nenhuma notificação é enviada pelo navegador e não '
+                    'mostramos nomes nem informações das crianças.',
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
         return Scaffold(
           appBar: AppBar(
             title: const Text('Avisos para os pais'),

@@ -36,6 +36,13 @@ abstract final class AppConfig {
     'APP_CHECK_RECAPTCHA_SITE_KEY',
   );
 
+  /// Google Sign-In is hidden on web until the OAuth provider and authorized
+  /// domains are configured. Opt in explicitly with
+  /// `--dart-define=WEB_GOOGLE_SIGN_IN_ENABLED=true`.
+  static const bool webGoogleSignInEnabled = bool.fromEnvironment(
+    'WEB_GOOGLE_SIGN_IN_ENABLED',
+  );
+
   /// Legacy profile ID used only to find accounts created before server-issued
   /// child IDs were introduced.
   static const String primaryChildId = 'primary';

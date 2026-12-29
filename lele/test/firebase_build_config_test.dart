@@ -30,6 +30,18 @@ Map<String, String> fixture([String env = 'staging']) {
   };
 }
 
+Map<String, String> webFixture([String env = 'staging']) {
+  final values = fixture(env);
+  return {
+    ...values,
+    'FIREBASE_WEB_APP_ID': '1:1234567890:web:abcdef1234',
+    // Syntactically valid test-only public metadata, not real credentials.
+    'FIREBASE_WEB_API_KEY': 'AIza${'c' * 35}',
+    'FIREBASE_AUTH_DOMAIN': '${values['FIREBASE_PROJECT_ID']}.firebaseapp.com',
+    'APP_CHECK_RECAPTCHA_SITE_KEY': '6L${'d' * 38}',
+  };
+}
+
 Map<String, dynamic> nativeFixture(Map<String, String> values) => {
   'project_info': {
     'project_id': values['FIREBASE_PROJECT_ID'],
@@ -258,6 +270,96 @@ void main() {
       'USE_FIREBASE': 'true',
       'APP_ENV': 'staging',
       'KEY': 'abc==',
+    });
+  });
+
+  group('web/PWA config fail-closed', () {
+    test('web demo and emulator stay reproducible without real config', () {
+      const FirebaseBuildConfig({}).validate(platform: 'web', release: false);
+      const FirebaseBuildConfig({
+        'USE_FIREBASE': 'true',
+        'USE_EMULATOR': 'true',
+      }).validate(platform: 'web', release: false);
+    });
+
+    test('release web accepts only explicit staging or production config', () {
+      for (final env in ['staging', 'production']) {
+        FirebaseBuildConfig(
+          webFixture(env),
+        ).validate(platform: 'web', release: true);
+      }
+      for (final values in [
+        <String, String>{},
+        {'USE_FIREBASE': 'true', 'USE_EMULATOR': 'true'},
+        webFixture('dev'),
+      ]) {
+        expect(
+          () => FirebaseBuildConfig(
+            values,
+          ).validate(platform: 'web', release: true),
+          throwsFormatException,
+        );
+      }
+    });
+
+    test('missing or malformed web fields fail closed', () {
+      final base = webFixture();
+      for (final key in [
+        'FIREBASE_WEB_APP_ID',
+        'FIREBASE_WEB_API_KEY',
+        'FIREBASE_AUTH_DOMAIN',
+        'APP_CHECK_RECAPTCHA_SITE_KEY',
+      ]) {
+        expect(
+          () => FirebaseBuildConfig({
+            ...base,
+            key: '',
+          }).validate(platform: 'web', release: true),
+          throwsFormatException,
+          reason: key,
+        );
+      }
+      for (final change in [
+        {'FIREBASE_WEB_APP_ID': '1:1234567890:android:abcdef1234'},
+        {'FIREBASE_WEB_APP_ID': '1:9999999999:web:abcdef1234'},
+        {'FIREBASE_WEB_API_KEY': 'PLACEHOLDER'},
+        {'FIREBASE_AUTH_DOMAIN': 'letrando-production.firebaseapp.com'},
+        {'FIREBASE_AUTH_DOMAIN': 'auth.example.com'},
+        {'APP_CHECK_RECAPTCHA_SITE_KEY': 'curta'},
+        {'APP_CHECK_RECAPTCHA_SITE_KEY': 'REPLACE_WITH_RECAPTCHA_SITE_KEY'},
+        {'APP_CHECK_RECAPTCHA_SITE_KEY': 'PLACEHOLDER_RECAPTCHA_KEY_123456'},
+        {'FIREBASE_STORAGE_BUCKET': 'another.appspot.com'},
+      ]) {
+        expect(
+          () => FirebaseBuildConfig({
+            ...base,
+            ...change,
+          }).validate(platform: 'web', release: true),
+          throwsFormatException,
+          reason: change.toString(),
+        );
+      }
+    });
+
+    test('example also fails closed for web and keeps placeholders', () {
+      final values =
+          (jsonDecode(File('config/firebase.example.json').readAsStringSync())
+                  as Map<String, dynamic>)
+              .map((key, value) => MapEntry(key, value.toString()));
+      for (final key in [
+        'FIREBASE_WEB_APP_ID',
+        'FIREBASE_WEB_API_KEY',
+        'FIREBASE_AUTH_DOMAIN',
+        'APP_CHECK_RECAPTCHA_SITE_KEY',
+      ]) {
+        expect(values, contains(key), reason: key);
+      }
+      expect(
+        () => FirebaseBuildConfig(
+          values,
+        ).validate(platform: 'web', release: true),
+        throwsFormatException,
+      );
     });
   });
 

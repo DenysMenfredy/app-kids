@@ -10,13 +10,16 @@ import 'app/app.dart';
 import 'core/config/app_config.dart';
 import 'core/config/firebase_build_config.dart';
 import 'core/firebase/firebase_emulators.dart';
+import 'core/platform/platform_providers.dart';
 import 'core/storage/local_storage.dart';
 import 'features/session/application/demo_progress_controller.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  if (portraitLockEnabled(isWeb: kIsWeb)) {
+    await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  }
   FirebaseBuildConfig.compiled.validate(
     platform: kIsWeb
         ? 'web'

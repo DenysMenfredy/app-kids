@@ -12,6 +12,7 @@ import '../../../core/widgets/lele_button.dart';
 import '../../../core/widgets/lele_card.dart';
 import '../../../core/widgets/lele_icon_button.dart';
 import '../../../core/widgets/lele_mascot.dart';
+import '../../../core/widgets/lele_pressable.dart';
 import '../../../core/widgets/motion.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../auth/presentation/apple_account_link_button.dart';
@@ -589,6 +590,18 @@ class _StatusChip extends StatelessWidget {
         ),
       ),
     );
-    return premium ? chip : GestureDetector(onTap: onTap, child: chip);
+    if (premium) return chip;
+    return LelePressable(
+      onTap: onTap,
+      builder: (context, state) => DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppRadius.control),
+          boxShadow: state.focused
+              ? const [BoxShadow(color: AppColors.purple, spreadRadius: 3)]
+              : null,
+        ),
+        child: chip,
+      ),
+    );
   }
 }

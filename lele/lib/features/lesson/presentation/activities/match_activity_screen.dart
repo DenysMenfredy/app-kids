@@ -13,6 +13,7 @@ import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/activity_scaffold.dart';
+import '../../../../core/widgets/lele_pressable.dart';
 import '../../../../core/widgets/motion.dart';
 import '../../application/lesson_content_provider.dart';
 import '../../application/lesson_controller.dart';
@@ -225,49 +226,53 @@ class _MatchCard extends StatelessWidget {
         ? AppColors.red
         : color;
 
-    return Semantics(
-      button: true,
+    return LelePressable(
+      onTap: onTap,
       selected: selected || matched,
-      label: 'Letra $letter',
+      semanticLabel: 'Letra $letter',
       excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        child: BurstOverlay(
-          trigger: matched ? letter : null,
-          colors: AppColors.celebration,
-          flecks: 10,
-          child: ShakeWidget(
-            trigger: wrong ? wrongAttempts : null,
-            child: AnimatedOpacity(
+      builder: (context, state) => BurstOverlay(
+        trigger: matched ? letter : null,
+        colors: AppColors.celebration,
+        flecks: 10,
+        child: ShakeWidget(
+          trigger: wrong ? wrongAttempts : null,
+          child: AnimatedOpacity(
+            duration: const Duration(milliseconds: 200),
+            opacity: matched ? 0.7 : 1,
+            child: AnimatedScale(
               duration: const Duration(milliseconds: 200),
-              opacity: matched ? 0.7 : 1,
-              child: AnimatedScale(
+              scale: selected ? 1.06 : 1,
+              child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
-                scale: selected ? 1.06 : 1,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  width: 96,
-                  height: 88,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: background,
-                    borderRadius: BorderRadius.circular(AppRadius.card),
-                    border: Border.all(color: borderColor, width: 3),
-                    boxShadow: [
-                      BoxShadow(
-                        color: matched
-                            ? AppColors.greenBorder
-                            : selected
-                            ? AppColors.orangeDark
-                            : AppColors.border,
-                        offset: const Offset(0, 5),
-                      ),
-                    ],
+                width: 96,
+                height: 88,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: background,
+                  borderRadius: BorderRadius.circular(AppRadius.card),
+                  border: Border.all(
+                    color: state.focused || state.hovered
+                        ? AppColors.orange
+                        : borderColor,
+                    width: 3,
                   ),
-                  child: Text(
-                    letter,
-                    style: AppTextStyles.display.copyWith(color: textColor),
-                  ),
+                  boxShadow: [
+                    if (state.focused)
+                      const BoxShadow(color: AppColors.orange, spreadRadius: 4),
+                    BoxShadow(
+                      color: matched
+                          ? AppColors.greenBorder
+                          : selected
+                          ? AppColors.orangeDark
+                          : AppColors.border,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
+                ),
+                child: Text(
+                  letter,
+                  style: AppTextStyles.display.copyWith(color: textColor),
                 ),
               ),
             ),

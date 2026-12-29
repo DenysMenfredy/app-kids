@@ -155,12 +155,17 @@ class FirebaseBuildConfig {
         'O identificador nativo não corresponde a este app.',
       );
     }
-    if (platform == 'web' &&
-        (value('FIREBASE_AUTH_DOMAIN') != '$projectId.firebaseapp.com' ||
-            value('APP_CHECK_RECAPTCHA_SITE_KEY').isEmpty)) {
-      throw const FormatException(
-        'Firebase web exige auth domain do projeto e APP_CHECK_RECAPTCHA_SITE_KEY.',
-      );
+    if (platform == 'web') {
+      final siteKey = value('APP_CHECK_RECAPTCHA_SITE_KEY');
+      if (value('FIREBASE_AUTH_DOMAIN') != '$projectId.firebaseapp.com' ||
+          !RegExp(r'^[A-Za-z0-9_-]{20,}$').hasMatch(siteKey) ||
+          siteKey.toUpperCase().contains('REPLACE') ||
+          siteKey.toUpperCase().contains('PLACEHOLDER')) {
+        throw const FormatException(
+          'Firebase web exige FIREBASE_AUTH_DOMAIN do projeto e '
+          'APP_CHECK_RECAPTCHA_SITE_KEY pública válida.',
+        );
+      }
     }
   }
 }

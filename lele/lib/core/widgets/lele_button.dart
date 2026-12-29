@@ -3,10 +3,11 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
+import 'lele_pressable.dart';
 
 /// Chunky 3D button with a hard drop-shadow that presses down on touch,
 /// matching the prototype's `box-shadow: 0 5px 0` + translateY(3px) effect.
-class LeleButton extends StatefulWidget {
+class LeleButton extends StatelessWidget {
   const LeleButton({
     super.key,
     required this.onPressed,
@@ -32,67 +33,57 @@ class LeleButton extends StatefulWidget {
   final double borderRadius;
   final bool enabled;
 
-  @override
-  State<LeleButton> createState() => _LeleButtonState();
-}
-
-class _LeleButtonState extends State<LeleButton> {
-  bool _pressed = false;
-
   static const _restDepth = 5.0;
   static const _pressedDepth = 2.0;
 
   @override
   Widget build(BuildContext context) {
-    final depth = _pressed ? _pressedDepth : _restDepth;
-    final offsetY = _pressed ? _restDepth - _pressedDepth : 0.0;
+    return LelePressable(
+      onTap: onPressed,
+      enabled: enabled,
+      semanticLabel: label,
+      builder: (context, state) {
+        final depth = state.pressed ? _pressedDepth : _restDepth;
+        final offsetY = state.pressed ? _restDepth - _pressedDepth : 0.0;
 
-    return Semantics(
-      button: true,
-      label: widget.label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: widget.enabled
-            ? (_) => setState(() => _pressed = true)
-            : null,
-        onTapCancel: () => setState(() => _pressed = false),
-        onTapUp: widget.enabled
-            ? (_) {
-                setState(() => _pressed = false);
-                widget.onPressed?.call();
-              }
-            : null,
-        child: Padding(
+        return Padding(
           padding: EdgeInsets.only(top: offsetY, bottom: _restDepth - offsetY),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 80),
             // A minimum rather than a fixed height: at a large text scale
             // the button grows instead of overflowing by two pixels.
-            constraints: BoxConstraints(minHeight: widget.height),
+            constraints: BoxConstraints(minHeight: height),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: widget.color,
-              borderRadius: BorderRadius.circular(widget.borderRadius),
+              color: color,
+              borderRadius: BorderRadius.circular(borderRadius),
+              border: state.focused
+                  ? Border.all(color: AppColors.textDark, width: 3)
+                  : state.hovered
+                  ? Border.all(color: AppColors.borderDark, width: 2)
+                  : null,
               boxShadow: [
-                BoxShadow(color: widget.shadowColor, offset: Offset(0, depth)),
+                if (state.focused)
+                  const BoxShadow(color: AppColors.orange, spreadRadius: 4),
+                BoxShadow(color: shadowColor, offset: Offset(0, depth)),
               ],
             ),
             child:
-                widget.child ??
+                child ??
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.xl,
                     vertical: AppSpacing.sm,
                   ),
                   child: _ButtonLabel(
-                    label: widget.label!,
-                    fontSize: widget.fontSize,
-                    color: widget.textColor,
+                    label: label!,
+                    fontSize: fontSize,
+                    color: textColor,
                   ),
                 ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
