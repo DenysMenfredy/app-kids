@@ -117,6 +117,34 @@ The provider resource to store in GitHub is:
 projects/221951847612/locations/global/workloadIdentityPools/github/providers/github
 ```
 
+The first Functions deploy also needs three bindings for Google-managed
+accounts. The deploy account cannot grant them (it has no permission to change
+the project IAM policy, on purpose), so the owner does it once:
+
+```sh
+gcloud beta services identity create --service=pubsub.googleapis.com --project="$PROJECT"
+gcloud projects add-iam-policy-binding "$PROJECT" --condition=None \
+  --member="serviceAccount:service-${PROJECT_NUMBER}@gcp-sa-pubsub.iam.gserviceaccount.com" \
+  --role=roles/iam.serviceAccountTokenCreator
+for role in roles/run.invoker roles/eventarc.eventReceiver; do
+  gcloud projects add-iam-policy-binding "$PROJECT" --condition=None \
+    --member="serviceAccount:${PROJECT_NUMBER}-compute@developer.gserviceaccount.com" \
+    --role="$role"
+done
+```
+
+`stripeWebhook` and the checkout callables bind two secrets, which must exist
+in Secret Manager before the deploy. While payments are disabled in dev they
+hold fake values. The webhook secret must be **random**, never a guessable
+placeholder: whoever knows it can forge a signed payment event.
+
+```sh
+printf 'sk_test_placeholder_payments_disabled' | \
+  gcloud secrets create STRIPE_SECRET_KEY --project="$PROJECT" --data-file=-
+printf 'whsec_%s' "$(openssl rand -hex 32)" | \
+  gcloud secrets create STRIPE_WEBHOOK_SECRET --project="$PROJECT" --data-file=-
+```
+
 ### 3. GitHub Environment
 
 The three Environments exist (created 2026-12-29), each with the repository
@@ -129,13 +157,23 @@ is no second GitHub identity yet.
 | `staging` | `main` | blocked |
 | `production` | `main` and `v*` tags | blocked |
 
-They hold no variables or secrets yet. Set those of `dev`:
+`dev` was configured on 2026-12-29; `staging` and `production` hold no variables
+or secrets yet. The ones of `dev`:
 
 ```sh
 gh variable set GCP_WORKLOAD_IDENTITY_PROVIDER --env dev \
   --body "projects/221951847612/locations/global/workloadIdentityPools/github/providers/github"
 gh variable set GCP_DEPLOY_SERVICE_ACCOUNT --env dev \
   --body "deploy-backend-dev@letrando-dev-app.iam.gserviceaccount.com"
+
+# Non-secret Functions params (functions/src/config.ts). The workflow writes them
+# to functions/.env.<project-id> and refuses Stripe secrets here.
+gh variable set FUNCTIONS_ENV --env dev --body 'STRIPE_PRICE_FOUNDER_MONTHLY=price_dev_disabled
+STRIPE_PRICE_FOUNDER_QUARTERLY=price_dev_disabled
+STRIPE_PRICE_FOUNDER_ANNUAL=price_dev_disabled
+CHECKOUT_RETURN_URL=https://letrando-dev-app.web.app/checkout
+STRIPE_WEB_CHECKOUT_APP_ID=disabled
+WEB_ALLOWED_ORIGINS=https://letrando-dev-app.web.app,https://letrando-dev-app.firebaseapp.com'
 
 # Paste the debug token from step 4; never commit it.
 gh secret set DEV_APP_CHECK_DEBUG_TOKEN --env dev
