@@ -174,6 +174,40 @@ in Firebase but is deferred by ADR 0019; do not configure App Attest for the MVP
    marking the Android MVP acceptance criterion complete. iOS stays deferred by
    ADR 0019.
 
+## CORS allowlist for web callables
+
+Every callable uses the shared `callableOptions()` helper from
+`functions/src/lib/guards.ts`, which keeps `enforceAppCheck` on and configures
+CORS from the `WEB_ALLOWED_ORIGINS` parameter. The value is public
+configuration, never a secret: comma-separated exact origins for the selected
+Firebase project, for example:
+
+```text
+https://letrando-dev-app.web.app,https://letrando-dev-app.firebaseapp.com
+```
+
+Set it per environment in the Firebase Functions parameter config (for example
+`backend/functions/.env.<project-id>`; files matching `.env.*` stay
+gitignored, except the committed fake `.env.demo-letrando`). Do not reuse a
+dev/staging origin in production; origins are public configuration, but keep
+project-specific env files out of git and never put secrets in source, chat or
+PRs. Rules enforced by the helper and tests:
+
+- no wildcard (`*`) entries anywhere;
+- exact origins only (scheme, host and optional port), with `https` required
+  outside the Functions emulator;
+- `http://localhost:5000` and `http://127.0.0.1:5000` are added only when
+  `FUNCTIONS_EMULATOR=true` (local Hosting preview);
+- empty/unset `WEB_ALLOWED_ORIGINS` denies browser origins but does not affect
+  native mobile clients, which do not rely on browser CORS;
+- `enforceAppCheck` and `requireAuth`/`requireRole` remain mandatory in every
+  callable and cannot be overridden by individual callables.
+
+New environments must carry their own value before web calls are expected to
+work. Do not set or deploy this to production in F0; see
+`web-hosting-runbook.md` for the paused F1 Hosting plan. Local preview and
+validation commands are in that same runbook.
+
 ## Running the deploy
 
 ```sh

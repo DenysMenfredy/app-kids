@@ -1,7 +1,7 @@
 import { onCall } from "firebase-functions/v2/https";
 import { HttpsError } from "firebase-functions/v2/https";
 
-import { enforceAppCheck, requireAuth, requireString } from "../lib/guards";
+import { callableOptions, requireAuth, requireString } from "../lib/guards";
 import { requireParentCanCollectChildData } from "../lib/parent_guard";
 import {
   ensureDailyMissionForChild,
@@ -15,7 +15,7 @@ import {
  * lesson the mission is null and no reminder is scheduled.
  */
 export const ensureDailyMission = onCall(
-  { enforceAppCheck },
+  callableOptions(),
   async (request) => {
     const uid = requireAuth(request);
     const childId = requireString(request.data?.childId, "childId", {

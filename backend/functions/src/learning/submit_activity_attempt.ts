@@ -10,7 +10,7 @@ import {
 } from "../domain/lesson_sessions";
 import { requireParentCanCollectChildData } from "../lib/parent_guard";
 import { db, paths } from "../lib/firestore";
-import { enforceAppCheck, requireAuth, requireString } from "../lib/guards";
+import { callableOptions, requireAuth, requireString } from "../lib/guards";
 import { hasLessonAccess } from "./lesson_access";
 import { sessionClockPatch } from "./session_clock";
 import { readLessonBundle, requireSessionBundle } from "./lesson_bundle";
@@ -20,7 +20,7 @@ const MAX_ATTEMPTS_PER_ACTIVITY = 100;
 
 /** Stores a deduplicated answer and scores it against trusted content. */
 export const submitActivityAttempt = onCall(
-  { enforceAppCheck },
+  callableOptions(),
   async (request) => {
     const uid = requireAuth(request);
     const childId = requireString(request.data?.childId, "childId", {

@@ -9,7 +9,7 @@ import {
   reauthRefusal,
 } from "../domain/account_deletion";
 import { db, paths } from "../lib/firestore";
-import { enforceAppCheck, requireAuth } from "../lib/guards";
+import { callableOptions, requireAuth } from "../lib/guards";
 import { log, logError } from "../lib/logger";
 
 /**
@@ -21,7 +21,7 @@ import { log, logError } from "../lib/logger";
  * PR08b; this callable deletes no user data.
  */
 export const requestAccountDeletion = onCall(
-  { enforceAppCheck },
+  callableOptions(),
   async (request) => {
     const uid = requireAuth(request);
     const input = parseAccountDeletionRequest(request.data);

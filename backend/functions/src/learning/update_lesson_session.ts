@@ -2,13 +2,13 @@ import { FieldValue } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { requireParentCanCollectChildData } from "../lib/parent_guard";
 import { db, paths } from "../lib/firestore";
-import { enforceAppCheck, requireAuth, requireString } from "../lib/guards";
+import { callableOptions, requireAuth, requireString } from "../lib/guards";
 import { hasLessonAccess } from "./lesson_access";
 import { sessionClockPatch } from "./session_clock";
 import { readLessonBundle, requireSessionBundle } from "./lesson_bundle";
 
 /** Ordered lifecycle commands make a retried pause/resume/heartbeat harmless. */
-export const updateLessonSession = onCall({ enforceAppCheck }, async (request) => {
+export const updateLessonSession = onCall(callableOptions(), async (request) => {
   const uid = requireAuth(request);
   const childId = requireString(request.data?.childId, "childId", { maxLength: 64 });
   const sessionId = requireString(request.data?.sessionId, "sessionId", { maxLength: 64 });

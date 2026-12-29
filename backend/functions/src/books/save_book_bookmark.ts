@@ -4,10 +4,10 @@ import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { bookPublicationProblem, canAccessBook } from "../domain/books";
 import { requireParentCanCollectChildData } from "../lib/parent_guard";
 import { db, paths, PREMIUM_ENTITLEMENT_ID } from "../lib/firestore";
-import { enforceAppCheck, requireAuth, requireString } from "../lib/guards";
+import { callableOptions, requireAuth, requireString } from "../lib/guards";
 
 /** A bookmark is navigation state, never evidence for rewards or placement. */
-export const saveBookBookmark = onCall({ enforceAppCheck }, async (request) => {
+export const saveBookBookmark = onCall(callableOptions(), async (request) => {
   const uid = requireAuth(request);
   const childId = requireString(request.data?.childId, "childId", { maxLength: 64 });
   const bookId = requireString(request.data?.bookId, "bookId", { maxLength: 64 });

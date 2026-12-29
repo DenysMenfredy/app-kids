@@ -1,5 +1,10 @@
-import { CallableRequest, HttpsError } from "firebase-functions/v2/https";
+import {
+  CallableOptions,
+  CallableRequest,
+  HttpsError,
+} from "firebase-functions/v2/https";
 
+import "../config";
 import { Role } from "../domain/roles";
 
 /**
@@ -7,6 +12,10 @@ import { Role } from "../domain/roles";
  * privileged operation server-side; Admin SDK bypasses Security Rules, so
  * these checks are mandatory in backend code).
  */
+
+function isFunctionsEmulator(): boolean {
+  return process.env.FUNCTIONS_EMULATOR === "true";
+}
 
 /**
  * Whether callables demand a valid App Check token.
@@ -17,7 +26,82 @@ import { Role } from "../domain/roles";
  * every deployed environment still requires it. Authentication and the
  * role checks below are unaffected either way.
  */
-export const enforceAppCheck = process.env.FUNCTIONS_EMULATOR !== "true";
+export const enforceAppCheck = !isFunctionsEmulator();
+
+/** Local Hosting emulator origins, added only while emulating Functions. */
+export const EMULATOR_WEB_ORIGINS = [
+  "http://localhost:5000",
+  "http://127.0.0.1:5000",
+] as const;
+
+/**
+ * Parse WEB_ALLOWED_ORIGINS into an exact-origin CORS allowlist.
+ *
+ * Fails closed: malformed entries and wildcards throw instead of silently
+ * opening CORS. Deployed origins must be https, so loopback http origins are
+ * only possible through EMULATOR_WEB_ORIGINS when FUNCTIONS_EMULATOR=true.
+ */
+export function parseWebAllowedOrigins(
+  raw: string | undefined,
+  { emulator }: { emulator: boolean },
+): string[] {
+  const allowed = new Set<string>();
+  for (const entry of (raw ?? "").split(",")) {
+    const trimmed = entry.trim();
+    if (!trimmed) continue;
+    if (trimmed.includes("*")) {
+      throw new Error("WEB_ALLOWED_ORIGINS não aceita curinga (*).");
+    }
+    let parsed: URL;
+    try {
+      parsed = new URL(trimmed);
+    } catch {
+      throw new Error(`Origem inválida em WEB_ALLOWED_ORIGINS: ${trimmed}`);
+    }
+    if (
+      !["http:", "https:"].includes(parsed.protocol) ||
+      parsed.username ||
+      parsed.password ||
+      parsed.pathname !== "/" ||
+      parsed.search ||
+      parsed.hash
+    ) {
+      throw new Error(
+        `WEB_ALLOWED_ORIGINS deve conter apenas origens (esquema, host e porta): ${trimmed}`,
+      );
+    }
+    if (!emulator && parsed.protocol !== "https:") {
+      throw new Error(
+        `WEB_ALLOWED_ORIGINS exige https fora do emulador: ${trimmed}`,
+      );
+    }
+    allowed.add(parsed.origin);
+  }
+  if (emulator) {
+    for (const origin of EMULATOR_WEB_ORIGINS) allowed.add(origin);
+  }
+  return [...allowed];
+}
+
+/**
+ * Central options for every callable: App Check enforcement plus the CORS
+ * origin allowlist. Business options (for example `secrets`) may be passed
+ * in, but cannot override these security boundaries.
+ */
+export function callableOptions(
+  extra: CallableOptions = {},
+): CallableOptions {
+  return {
+    ...extra,
+    // The defineString param is declared in config.ts; Firebase exposes its
+    // resolved value as this environment variable at runtime. Reading it here
+    // avoids calling .value() while the CLI loads the deployment manifest.
+    cors: parseWebAllowedOrigins(process.env.WEB_ALLOWED_ORIGINS, {
+      emulator: isFunctionsEmulator(),
+    }),
+    enforceAppCheck: !isFunctionsEmulator(),
+  };
+}
 
 export function requireAuth(request: CallableRequest): string {
   const uid = request.auth?.uid;

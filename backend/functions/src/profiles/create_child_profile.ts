@@ -5,7 +5,7 @@ import { parseChildProfile } from "../domain/child_profile";
 import { requireParentCanCollectChildData } from "../lib/parent_guard";
 import { db, paths } from "../lib/firestore";
 import {
-  enforceAppCheck,
+  callableOptions,
   requireAuth,
   requireString,
   requireVerifiedParentEmail,
@@ -13,7 +13,7 @@ import {
 
 /** Creates a minimal child profile with an ID allocated by Firestore Admin. */
 export const createChildProfile = onCall(
-  { enforceAppCheck },
+  callableOptions(),
   async (request) => {
     const uid = requireAuth(request);
     requireVerifiedParentEmail(request);

@@ -2,9 +2,9 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { learningWeekDates, nextLocalMidnight, validTimezone } from "../domain/active_time";
 import { localDateIso } from "../domain/time";
 import { db, paths } from "../lib/firestore";
-import { enforceAppCheck, requireAuth, requireString } from "../lib/guards";
+import { callableOptions, requireAuth, requireString } from "../lib/guards";
 
-export const getWeeklyLearningSummary = onCall({ enforceAppCheck }, async (request) => {
+export const getWeeklyLearningSummary = onCall(callableOptions(), async (request) => {
   const uid = requireAuth(request);
   const childId = requireString(request.data?.childId, "childId", { maxLength: 64 });
   const [parent, child] = await Promise.all([
