@@ -54,3 +54,61 @@ export function fromStripeStatus(stripeStatus: string): SubscriptionStatus {
       return "expired";
   }
 }
+
+const PROVIDERS: readonly PaymentProviderId[] = [
+  "stripe",
+  "apple_app_store",
+  "google_play",
+];
+
+const STATUSES: readonly SubscriptionStatus[] = [
+  "active",
+  "trialing",
+  "past_due",
+  "canceled",
+  "expired",
+];
+
+/** Reads a Date or a Firestore Timestamp without depending on the SDK. */
+function toDate(value: unknown): Date | null {
+  const candidate =
+    value && typeof (value as { toDate?: unknown }).toDate === "function"
+      ? (value as { toDate: () => unknown }).toDate()
+      : value;
+  return candidate instanceof Date && !Number.isNaN(candidate.getTime())
+    ? candidate
+    : null;
+}
+
+/**
+ * Reads a stored subscription record. Returns null when a field that the
+ * entitlement depends on is missing or malformed: such a record proves no paid
+ * period, so it must grant nothing, and it must not stop the user's other
+ * subscriptions from being evaluated (ADR 0002).
+ */
+export function parseSubscriptionRecord(
+  data: Record<string, unknown>,
+): Subscription | null {
+  const provider = PROVIDERS.find((known) => known === data.provider);
+  const status = STATUSES.find((known) => known === data.status);
+  const currentPeriodStart = toDate(data.currentPeriodStart);
+  const currentPeriodEnd = toDate(data.currentPeriodEnd);
+  if (
+    !provider ||
+    !status ||
+    typeof data.planId !== "string" ||
+    data.planId === "" ||
+    !currentPeriodStart ||
+    !currentPeriodEnd
+  ) {
+    return null;
+  }
+  return {
+    ...(data as unknown as Subscription),
+    provider,
+    status,
+    planId: data.planId,
+    currentPeriodStart,
+    currentPeriodEnd,
+  };
+}

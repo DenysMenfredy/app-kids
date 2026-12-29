@@ -2,10 +2,10 @@ import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
 
 import { deriveEntitlement } from "../domain/entitlement";
-import { Subscription } from "../domain/subscription";
+import { parseSubscriptionRecord } from "../domain/subscription";
 import { isAccountDeletionBlocked } from "../lib/deletion";
 import { db, paths, PREMIUM_ENTITLEMENT_ID } from "../lib/firestore";
-import { log } from "../lib/logger";
+import { log, logError } from "../lib/logger";
 
 /**
  * Recomputes the user's entitlement whenever any of their subscription
@@ -29,7 +29,16 @@ export async function syncEntitlementForUser(uid: string): Promise<void> {
   const snapshot = await db().collection(paths.subscriptions(uid)).get();
   const now = new Date();
 
-  const subscriptions = snapshot.docs.map((doc) => toDomain(doc.data()));
+  const subscriptions = snapshot.docs.flatMap((doc) => {
+    const subscription = parseSubscriptionRecord(doc.data());
+    if (subscription) return [subscription];
+    // Grants nothing, but someone may have paid: surface it as an error.
+    logError("subscriptions", "subscription_record_invalid", {
+      uid,
+      subscriptionId: doc.id,
+    });
+    return [];
+  });
 
   // Best = the granting subscription with the latest period end.
   const best = subscriptions
@@ -64,20 +73,4 @@ export async function syncEntitlementForUser(uid: string): Promise<void> {
     active: entitlement.active,
     plan: entitlement.plan,
   });
-}
-
-function toDomain(data: FirebaseFirestore.DocumentData): Subscription {
-  return {
-    provider: data.provider,
-    providerCustomerId: data.providerCustomerId,
-    providerSubscriptionId: data.providerSubscriptionId,
-    planId: data.planId,
-    status: data.status,
-    currency: data.currency,
-    amountCents: data.amountCents,
-    interval: data.interval,
-    currentPeriodStart: (data.currentPeriodStart as Timestamp).toDate(),
-    currentPeriodEnd: (data.currentPeriodEnd as Timestamp).toDate(),
-    cancelAtPeriodEnd: data.cancelAtPeriodEnd,
-  };
 }
