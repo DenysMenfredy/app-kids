@@ -68,8 +68,10 @@ jobs:
           flutter build web --profile --no-wasm-dry-run
           --dart-define=USE_FIREBASE=true
           --dart-define=USE_EMULATOR=true
-      - name: Test the service worker version stamp
-        run: node --test ../backend/scripts/web_build_version.test.mjs
+      - name: Test the service worker version stamp and web config merge guard
+        run: |
+          node --test ../backend/scripts/web_build_version.test.mjs
+          node --test tool/merge_web_firebase_config.test.mjs
       - name: Stamp the service worker with the build version
         run: node ../backend/scripts/web_build_version.mjs build/web
       - name: Verify static web shell, manifest, service worker and Hosting headers

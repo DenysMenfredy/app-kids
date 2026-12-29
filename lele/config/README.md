@@ -62,6 +62,30 @@ Web/PWA notes:
   public App Check reCAPTCHA site key from the console. Do not invent or commit
   placeholder values as real configs; the current corporate configs are
   Android-only until the console work is authorized.
+- When the console Web App registration is authorized, export a small public
+  JSON with `FIREBASE_WEB_APP_ID`, `FIREBASE_WEB_API_KEY`,
+  `FIREBASE_AUTH_DOMAIN`, `APP_CHECK_RECAPTCHA_SITE_KEY` and optionally
+  `GOOGLE_WEB_CLIENT_ID` (only after Google OAuth is enabled for that project).
+  Merge it into the existing environment config with the guarded tool, which
+  validates project/environment/sender, rejects private keys, secrets,
+  unknown fields and placeholders, preserves the Android/iOS fields, and is a
+  dry-run unless `--apply` is passed:
+
+  ```sh
+  # dry-run + Dart validator (no file written)
+  node tool/merge_web_firebase_config.mjs \
+    --environment=staging --input=/path/to/web-public.json --verify
+  # write the reviewed public fields and validate
+  node tool/merge_web_firebase_config.mjs \
+    --environment=staging --input=/path/to/web-public.json --apply --verify
+  ```
+
+  Use `--replace-web` only when deliberately replacing already-merged web
+  fields; a divergent existing `GOOGLE_WEB_CLIENT_ID` is never overwritten.
+  The tool never prints values. `node --test tool/merge_web_firebase_config.test.mjs`
+  also asserts that all three checked-in configs remain Android-only until the
+  console work happens. Never put service-account JSON, private keys, debug
+  App Check tokens or other secrets in these files.
 - Google Sign-In is hidden on web by default. After enabling the OAuth provider
   and authorized domains in the console, opt in with
   `--dart-define=WEB_GOOGLE_SIGN_IN_ENABLED=true`.
