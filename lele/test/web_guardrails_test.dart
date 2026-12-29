@@ -231,7 +231,7 @@ void main() {
         await tester.pump();
 
         expect(
-          find.textContaining('gerenciada no app para Android'),
+          find.textContaining('A assinatura do Lelê é gerenciada no app'),
           findsOneWidget,
         );
         expect(find.textContaining('não realiza compras'), findsOneWidget);
