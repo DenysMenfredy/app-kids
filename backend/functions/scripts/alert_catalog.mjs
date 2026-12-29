@@ -27,6 +27,17 @@ for (const alert of catalog.alerts) {
   seen.add(alert.id);
 }
 
+// Functions v2 log under cloud_run_revision; filtering only cloud_function
+// would silently miss every function except the v1 auth trigger.
+const functionErrors = catalog.alerts.find((alert) => alert.id === "cloud_functions_errors");
+assert.ok(functionErrors, "cloud_functions_errors alert is required");
+for (const resourceType of ["cloud_run_revision", "cloud_function"]) {
+  assert.ok(
+    functionErrors.signal.includes(`resource.type="${resourceType}"`),
+    `cloud_functions_errors must cover resource.type="${resourceType}"`,
+  );
+}
+
 const plan = {
   status: "validated-locally",
   file: fileURLToPath(catalogUrl),

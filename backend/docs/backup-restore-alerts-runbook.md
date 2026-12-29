@@ -147,7 +147,7 @@ not claim delivery.
 
 | Alert | Signal / threshold | Owner | First action |
 | --- | --- | --- | --- |
-| `cloud_functions_errors` | Cloud Logging severity>=ERROR on cloud_function, >=1 / 5m | Backend/CTO | Inspect function/logs, correlate deploy, rollback if needed |
+| `cloud_functions_errors` | Cloud Logging severity>=ERROR on `cloud_run_revision` (Functions v2) or `cloud_function` (v1 `onUserCreated`), >=1 / 5m | Backend/CTO | Inspect function/logs, correlate deploy, rollback if needed |
 | `scheduler_jobs_failed` | Cloud Scheduler status!=OK or invocation failure, >=1 / 15m | Backend | Check the 2 jobs/env (`sendDailyReminders`, `processAccountDeletions`), queue/logs, rerun after fix |
 | `reminder_worker_failures` | `daily_reminder_job_crashed`, `send_failed` or `expired` spikes | Backend | Check consent/prefs/FCM/App Check, retry/expiry bounds, no out-of-window sends |
 | `deletion_worker_failures` | `account_deletion_failed` or `job_crashed`, >=1 / 15m | Backend | Inspect tombstone (no PII), Auth/Storage/Firestore, retry/backoff; never reopen account |
