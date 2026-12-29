@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_spacing.dart';
+import 'lele_pressable.dart';
 
 /// The small rounded square that closes, goes back, or opens a menu.
 ///
@@ -61,29 +62,30 @@ class LeleIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final target = math.max(size, AppSpacing.minTapTarget);
 
-    return Semantics(
-      button: true,
+    return LelePressable(
+      onTap: onPressed,
       enabled: onPressed != null,
-      label: semanticLabel,
-      child: GestureDetector(
-        // Opaque so the whole target responds, not just the painted square.
-        behavior: HitTestBehavior.opaque,
-        onTap: onPressed,
-        child: SizedBox(
-          width: target,
-          height: target,
-          child: Align(
-            alignment: alignment,
-            child: Container(
-              width: size,
-              height: size,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: background,
-                borderRadius: BorderRadius.circular(borderRadius),
-              ),
-              child: Icon(icon, size: iconSize, color: foreground),
+      semanticLabel: semanticLabel,
+      builder: (context, state) => SizedBox(
+        width: target,
+        height: target,
+        child: Align(
+          alignment: alignment,
+          child: Container(
+            width: size,
+            height: size,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: state.hovered ? AppColors.creamDark : background,
+              borderRadius: BorderRadius.circular(borderRadius),
+              border: state.focused
+                  ? Border.all(color: AppColors.textDark, width: 2)
+                  : null,
+              boxShadow: state.focused
+                  ? const [BoxShadow(color: AppColors.orange, spreadRadius: 3)]
+                  : null,
             ),
+            child: Icon(icon, size: iconSize, color: foreground),
           ),
         ),
       ),

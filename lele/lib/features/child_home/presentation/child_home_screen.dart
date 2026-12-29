@@ -11,6 +11,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/lele_card.dart';
 import '../../../core/widgets/lele_icon_button.dart';
 import '../../../core/widgets/lele_mascot.dart';
+import '../../../core/widgets/lele_pressable.dart';
 import '../../../core/widgets/motion.dart';
 import '../../books/application/book_providers.dart';
 import '../../learning/application/journey_provider.dart';
@@ -196,9 +197,10 @@ class _TodayLessonCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PulsingWidget(
-      child: GestureDetector(
+      child: LelePressable(
         onTap: onTap,
-        child: Container(
+        semanticLabel: locked ? 'Módulo Premium' : 'Lição de hoje: $theme',
+        builder: (context, state) => Container(
           padding: const EdgeInsets.all(AppSpacing.xl),
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -207,7 +209,12 @@ class _TodayLessonCard extends StatelessWidget {
                   : [AppColors.orangeBright, AppColors.orange],
             ),
             borderRadius: BorderRadius.circular(AppRadius.panel),
+            border: state.focused
+                ? Border.all(color: AppColors.textDark, width: 3)
+                : null,
             boxShadow: [
+              if (state.focused)
+                const BoxShadow(color: AppColors.orange, spreadRadius: 4),
               BoxShadow(
                 color: locked ? AppColors.purpleDark : AppColors.orangeDark,
                 offset: const Offset(0, 6),
@@ -300,40 +307,52 @@ class _JourneyRow extends StatelessWidget {
             ),
           };
 
+    Widget circle({required bool focused, required bool hovered}) => Container(
+      width: 66,
+      height: 66,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: bg,
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: focused ? AppColors.textDark : borderColor,
+          width: 4,
+        ),
+        boxShadow: [
+          if (focused)
+            const BoxShadow(color: AppColors.orange, spreadRadius: 4),
+          BoxShadow(color: borderColor, offset: const Offset(0, 5)),
+        ],
+      ),
+      child: switch (module.status) {
+        ModuleStatus.done => const Icon(
+          Icons.check_rounded,
+          size: 30,
+          color: Colors.white,
+        ),
+        ModuleStatus.current => Icon(
+          lockedByPremium ? Icons.lock_rounded : Icons.star_rounded,
+          size: 30,
+          color: lockedByPremium ? AppColors.purple : Colors.white,
+        ),
+        ModuleStatus.locked => const SizedBox.shrink(),
+      },
+    );
+
     return Padding(
       padding: EdgeInsets.only(top: 9, bottom: 9, left: indented ? 44 : 0),
       child: Row(
         spacing: AppSpacing.lg,
         children: [
-          GestureDetector(
-            onTap: onTap,
-            child: Container(
-              width: 66,
-              height: 66,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: bg,
-                shape: BoxShape.circle,
-                border: Border.all(color: borderColor, width: 4),
-                boxShadow: [
-                  BoxShadow(color: borderColor, offset: const Offset(0, 5)),
-                ],
-              ),
-              child: switch (module.status) {
-                ModuleStatus.done => const Icon(
-                  Icons.check_rounded,
-                  size: 30,
-                  color: Colors.white,
-                ),
-                ModuleStatus.current => Icon(
-                  lockedByPremium ? Icons.lock_rounded : Icons.star_rounded,
-                  size: 30,
-                  color: lockedByPremium ? AppColors.purple : Colors.white,
-                ),
-                ModuleStatus.locked => const SizedBox.shrink(),
-              },
+          if (onTap == null)
+            circle(focused: false, hovered: false)
+          else
+            LelePressable(
+              onTap: onTap,
+              semanticLabel: 'Abrir ${module.title}',
+              builder: (context, state) =>
+                  circle(focused: state.focused, hovered: state.hovered),
             ),
-          ),
           // Bounded, so a long module title wraps instead of running off
           // the side of a narrow phone.
           Expanded(

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/lele_pressable.dart';
+
 /// "Sign in with Google", built to Google's branding guidelines.
 ///
 /// <https://developers.google.com/identity/branding-guidelines>
@@ -50,59 +52,59 @@ class GoogleSignInButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
+    return LelePressable(
+      onTap: onPressed,
       enabled: onPressed != null,
-      label: label,
+      semanticLabel: label,
       excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onPressed,
-        behavior: HitTestBehavior.opaque,
-        child: Container(
-          height: 54,
-          padding: const EdgeInsets.symmetric(horizontal: _edgePadding),
-          decoration: BoxDecoration(
-            color: _fill,
-            borderRadius: BorderRadius.circular(_radius),
-            border: Border.all(
-              color: _stroke,
-              // "1px | inside" — an outside stroke would eat into the
-              // logo's clear space.
-              strokeAlign: BorderSide.strokeAlignInside,
-            ),
+      builder: (context, state) => Container(
+        height: 54,
+        padding: const EdgeInsets.symmetric(horizontal: _edgePadding),
+        decoration: BoxDecoration(
+          color: _fill,
+          borderRadius: BorderRadius.circular(_radius),
+          border: Border.all(
+            color: state.focused ? _textColor : _stroke,
+            // "1px | inside" — an outside stroke would eat into the
+            // logo's clear space.
+            strokeAlign: BorderSide.strokeAlignInside,
+            width: state.focused ? 2 : 1,
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Image.asset(
-                'assets/images/google/g_logo.png',
-                width: _logoSize,
-                height: _logoSize,
-                // The mark carries no meaning the label does not already
-                // give; announcing "Google" twice helps nobody.
-                excludeFromSemantics: true,
-              ),
-              const SizedBox(width: _logoGap),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    // Google Sans Medium is specified and is not
-                    // redistributable, so this falls back to the platform
-                    // UI font at Google's size and colour rather than to a
-                    // Lelê display face, which would read as a custom
-                    // button.
-                    fontSize: _fontSize,
-                    height: _lineHeight / _fontSize,
-                    fontWeight: FontWeight.w500,
-                    color: _textColor,
-                  ),
+          boxShadow: state.focused
+              ? const [BoxShadow(color: Color(0x66FF7A45), spreadRadius: 3)]
+              : null,
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Image.asset(
+              'assets/images/google/g_logo.png',
+              width: _logoSize,
+              height: _logoSize,
+              // The mark carries no meaning the label does not already
+              // give; announcing "Google" twice helps nobody.
+              excludeFromSemantics: true,
+            ),
+            const SizedBox(width: _logoGap),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  // Google Sans Medium is specified and is not
+                  // redistributable, so this falls back to the platform
+                  // UI font at Google's size and colour rather than to a
+                  // Lelê display face, which would read as a custom
+                  // button.
+                  fontSize: _fontSize,
+                  height: _lineHeight / _fontSize,
+                  fontWeight: FontWeight.w500,
+                  color: _textColor,
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

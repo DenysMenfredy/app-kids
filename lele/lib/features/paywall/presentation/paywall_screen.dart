@@ -3,11 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router/app_router.dart';
+import '../../../core/platform/platform_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/lele_button.dart';
+import '../../../core/widgets/lele_pressable.dart';
 import '../application/store_catalog_provider.dart';
 import '../domain/plan.dart';
 
@@ -24,6 +26,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   @override
   Widget build(BuildContext context) {
     final plans = ref.watch(storeCatalogProvider);
+    final isWeb = ref.watch(isWebProvider);
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -38,10 +41,9 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
             children: [
               Align(
                 alignment: Alignment.centerLeft,
-                child: GestureDetector(
+                child: LelePressable(
                   onTap: () => context.goNamed(AppRoutes.dashboard),
-                  behavior: HitTestBehavior.opaque,
-                  child: Padding(
+                  builder: (context, state) => Padding(
                     padding: const EdgeInsets.symmetric(
                       vertical: AppSpacing.xs,
                     ),
@@ -50,6 +52,9 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                       style: AppTextStyles.bodySmall.copyWith(
                         fontWeight: FontWeight.w800,
                         color: AppColors.textFaint,
+                        decoration: state.highlighted
+                            ? TextDecoration.underline
+                            : null,
                       ),
                     ),
                   ),
@@ -91,23 +96,28 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
               const SizedBox(height: AppSpacing.lg),
               if (plans.isEmpty) ...[
                 Text(
-                  'Os planos e preços serão exibidos quando o catálogo da Google Play ou App Store estiver configurado e disponível.',
+                  isWeb
+                      ? 'A assinatura do Lelê é gerenciada no app para Android, pela Google Play. Este site não realiza compras nem checkout.'
+                      : 'Os planos e preços serão exibidos quando o catálogo da Google Play ou App Store estiver configurado e disponível.',
                   textAlign: TextAlign.center,
                   style: AppTextStyles.bodySmall,
                 ),
                 const SizedBox(height: AppSpacing.md),
               ],
-              for (final plan in plans) ...[
-                _PlanCard(
-                  plan: plan,
-                  selected: plan.id == _selectedPlanId,
-                  onTap: () => setState(() => _selectedPlanId = plan.id),
-                ),
-                const SizedBox(height: AppSpacing.md),
-              ],
+              if (!isWeb)
+                for (final plan in plans) ...[
+                  _PlanCard(
+                    plan: plan,
+                    selected: plan.id == _selectedPlanId,
+                    onTap: () => setState(() => _selectedPlanId = plan.id),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                ],
               const SizedBox(height: AppSpacing.xs),
               LeleButton(
-                label: 'Assinaturas em breve',
+                label: isWeb
+                    ? 'Assinatura pelo app Android'
+                    : 'Assinaturas em breve',
                 fontSize: 19,
                 color: AppColors.purple,
                 shadowColor: AppColors.purpleDark,
@@ -116,7 +126,9 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
               ),
               const SizedBox(height: AppSpacing.md),
               Text(
-                'O 1º módulo é gratuito. As assinaturas serão feitas exclusivamente pela Google Play ou App Store.',
+                isWeb
+                    ? 'O 1º módulo é gratuito. Para assinar ou gerenciar uma assinatura, use o app Lelê para Android na Google Play.'
+                    : 'O 1º módulo é gratuito. As assinaturas serão feitas exclusivamente pela Google Play ou App Store.',
                 textAlign: TextAlign.center,
                 style: AppTextStyles.nunito(
                   12,
@@ -178,9 +190,10 @@ class _PlanCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return LelePressable(
       onTap: onTap,
-      child: Stack(
+      selected: selected,
+      builder: (context, state) => Stack(
         clipBehavior: Clip.none,
         children: [
           AnimatedContainer(
@@ -190,9 +203,16 @@ class _PlanCard extends StatelessWidget {
               color: selected ? AppColors.selectedFill : AppColors.surface,
               borderRadius: BorderRadius.circular(AppRadius.card),
               border: Border.all(
-                color: selected ? AppColors.orange : AppColors.border,
+                color: state.focused
+                    ? AppColors.textDark
+                    : selected || state.hovered
+                    ? AppColors.orange
+                    : AppColors.border,
                 width: 3,
               ),
+              boxShadow: state.focused
+                  ? const [BoxShadow(color: AppColors.orange, spreadRadius: 3)]
+                  : null,
             ),
             child: Row(
               spacing: AppSpacing.md,

@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../app/router/app_router.dart';
 import '../../../core/consent/parent_consent.dart';
 import '../../../core/crash_reporting/crash_reporting.dart';
+import '../../../core/platform/platform_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -15,6 +16,7 @@ import '../../../core/widgets/lele_button.dart';
 import '../../auth/application/auth_controller.dart';
 import '../application/account_deletion_controller.dart';
 import '../domain/account_deletion.dart';
+import '../domain/store_links.dart';
 
 class AccountSettingsScreen extends ConsumerStatefulWidget {
   const AccountSettingsScreen({super.key, this.signOutOverride});
@@ -48,24 +50,31 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
   }
 
   Future<void> _confirmStart() async {
+    final isWeb = ref.read(isWebProvider);
     final accepted = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Excluir sua conta?'),
-        content: const SingleChildScrollView(
+        content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              const Text(
                 'Serão apagados a conta do responsável, os perfis das crianças '
                 'e o progresso de aprendizagem. Esta ação não pode ser desfeita.',
               ),
-              SizedBox(height: AppSpacing.md),
+              const SizedBox(height: AppSpacing.md),
               Text(
-                'A exclusão da conta não cancela automaticamente uma assinatura '
-                'feita na Google Play ou na App Store. Cancele na loja antes de '
-                'continuar, se houver uma assinatura ativa.',
+                isWeb
+                    ? 'A exclusão da conta não cancela automaticamente uma '
+                          'assinatura feita no app Android (Google Play). '
+                          'Cancele no app ou na Google Play antes de continuar, '
+                          'se houver uma assinatura ativa.'
+                    : 'A exclusão da conta não cancela automaticamente uma '
+                          'assinatura feita na Google Play ou na App Store. '
+                          'Cancele na loja antes de continuar, se houver uma '
+                          'assinatura ativa.',
               ),
             ],
           ),
@@ -199,10 +208,16 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: AppSpacing.md),
-              const Text(
-                'A solicitação foi registrada no servidor. O processamento '
-                'continua fora do app e você será desconectado agora. '
-                'A assinatura da loja, se existir, não é cancelada por aqui.',
+              Text(
+                ref.read(isWebProvider)
+                    ? 'A solicitação foi registrada no servidor. O '
+                          'processamento continua fora do app e você será '
+                          'desconectado agora. A assinatura do app Android '
+                          '(Google Play), se existir, não é cancelada por aqui.'
+                    : 'A solicitação foi registrada no servidor. O '
+                          'processamento continua fora do app e você será '
+                          'desconectado agora. A assinatura da loja, se '
+                          'existir, não é cancelada por aqui.',
               ),
               const SizedBox(height: AppSpacing.md),
               const Text(
@@ -317,20 +332,23 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
   }
 
   Future<void> _openStoreSubscriptions() async {
-    final uri = defaultTargetPlatform == TargetPlatform.iOS
-        ? Uri.parse('https://apps.apple.com/account/subscriptions')
-        : Uri.parse('https://play.google.com/store/account/subscriptions');
+    final isWeb = ref.read(isWebProvider);
+    final isIOS = defaultTargetPlatform == TargetPlatform.iOS;
+    final uri = storeSubscriptionsUri(isWeb: isWeb, isIOS: isIOS);
+    final storeName = usesAppStoreSubscriptions(isWeb: isWeb, isIOS: isIOS)
+        ? 'a App Store'
+        : 'a Google Play';
     try {
       final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!opened && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Não foi possível abrir a loja.')),
+          SnackBar(content: Text('Não foi possível abrir $storeName.')),
         );
       }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Não foi possível abrir a loja.')),
+          SnackBar(content: Text('Não foi possível abrir $storeName.')),
         );
       }
     }
@@ -339,6 +357,8 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final service = ref.watch(accountDeletionControllerProvider);
+    final isWeb = ref.watch(isWebProvider);
+    final isIOS = defaultTargetPlatform == TargetPlatform.iOS;
     final crashSupported = ref.watch(crashReportingSupportedProvider);
     final consentState = ref.watch(parentConsentStatusProvider);
     final consent = consentState.asData?.value;
@@ -450,12 +470,20 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Assinatura da loja', style: AppTextStyles.sectionTitle),
+                  Text(
+                    isWeb ? 'Assinatura' : 'Assinatura da loja',
+                    style: AppTextStyles.sectionTitle,
+                  ),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
-                    'Excluir a conta não cancela uma assinatura feita na '
-                    'Google Play ou na App Store. Se você tem uma assinatura '
-                    'ativa, cancele na loja antes de continuar.',
+                    isWeb
+                        ? 'Assinaturas do Lelê são gerenciadas no app para '
+                              'Android, pela Google Play. Este site não '
+                              'realiza compras nem gerencia assinaturas.'
+                        : 'Excluir a conta não cancela uma assinatura feita na '
+                              'Google Play ou na App Store. Se você tem uma '
+                              'assinatura ativa, cancele na loja antes de '
+                              'continuar.',
                     style: AppTextStyles.bodySmall.copyWith(height: 1.4),
                   ),
                   const SizedBox(height: AppSpacing.sm),
@@ -463,9 +491,7 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
                     onPressed: _openStoreSubscriptions,
                     icon: const Icon(Icons.open_in_new_rounded),
                     label: Text(
-                      defaultTargetPlatform == TargetPlatform.iOS
-                          ? 'Gerenciar assinaturas na App Store'
-                          : 'Gerenciar assinaturas na Google Play',
+                      storeSubscriptionsLabel(isWeb: isWeb, isIOS: isIOS),
                     ),
                   ),
                 ],

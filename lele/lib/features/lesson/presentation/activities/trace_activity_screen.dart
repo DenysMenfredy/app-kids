@@ -14,6 +14,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/activity_scaffold.dart';
 import '../../../../core/widgets/lele_button.dart';
+import '../../../../core/widgets/lele_pressable.dart';
 import '../../application/lesson_content_provider.dart';
 import '../../application/lesson_controller.dart';
 import '../../application/lesson_session_controller.dart';
@@ -168,26 +169,36 @@ class _TraceActivityScreenState extends ConsumerState<TraceActivityScreen> {
             spacing: AppSpacing.md,
             children: [
               Expanded(
-                child: Semantics(
-                  button: true,
-                  label: 'Limpar o desenho',
+                child: LelePressable(
+                  onTap: _clear,
+                  semanticLabel: 'Limpar o desenho',
                   excludeSemantics: true,
-                  child: GestureDetector(
-                    onTap: _clear,
-                    child: Container(
-                      height: 56,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(AppRadius.card),
-                        border: Border.all(color: AppColors.border, width: 3),
+                  builder: (context, state) => Container(
+                    height: 56,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(AppRadius.card),
+                      border: Border.all(
+                        color: state.focused || state.hovered
+                            ? AppColors.orange
+                            : AppColors.border,
+                        width: 3,
                       ),
-                      child: Text(
-                        'Limpar',
-                        style: AppTextStyles.subheading.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textMuted,
-                        ),
+                      boxShadow: state.focused
+                          ? const [
+                              BoxShadow(
+                                color: AppColors.orange,
+                                spreadRadius: 4,
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: Text(
+                      'Limpar',
+                      style: AppTextStyles.subheading.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textMuted,
                       ),
                     ),
                   ),

@@ -14,6 +14,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/activity_scaffold.dart';
 import '../../../../core/widgets/lele_button.dart';
+import '../../../../core/widgets/lele_pressable.dart';
 import '../../../../core/widgets/motion.dart';
 import '../../../learning/application/journey_provider.dart';
 import '../../application/lesson_content_provider.dart';
@@ -161,43 +162,51 @@ class _ListenActivityScreenState extends ConsumerState<ListenActivityScreen> {
                       ),
                       const SizedBox(height: AppSpacing.lg),
                       PulsingWidget(
-                        child: Semantics(
-                          button: true,
-                          label: 'Ouvir a palavra',
+                        child: LelePressable(
+                          onTap: () => ref
+                              .read(ttsServiceProvider)
+                              .speak(activity.speech),
+                          semanticLabel: 'Ouvir a palavra',
                           excludeSemantics: true,
-                          child: GestureDetector(
-                            onTap: () => ref
-                                .read(ttsServiceProvider)
-                                .speak(activity.speech),
-                            child: Container(
-                              width: 110,
-                              height: 110,
-                              decoration: const BoxDecoration(
-                                color: AppColors.purple,
-                                shape: BoxShape.circle,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: AppColors.purpleDark,
-                                    offset: Offset(0, 7),
+                          builder: (context, state) => Container(
+                            width: 110,
+                            height: 110,
+                            decoration: BoxDecoration(
+                              color: AppColors.purple,
+                              shape: BoxShape.circle,
+                              border: state.focused
+                                  ? Border.all(
+                                      color: AppColors.textDark,
+                                      width: 3,
+                                    )
+                                  : null,
+                              boxShadow: [
+                                if (state.focused)
+                                  const BoxShadow(
+                                    color: AppColors.orange,
+                                    spreadRadius: 4,
                                   ),
-                                ],
-                              ),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Icon(
-                                    Icons.volume_up_rounded,
-                                    size: 40,
-                                    color: Colors.white,
+                                const BoxShadow(
+                                  color: AppColors.purpleDark,
+                                  offset: Offset(0, 7),
+                                ),
+                              ],
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(
+                                  Icons.volume_up_rounded,
+                                  size: 40,
+                                  color: Colors.white,
+                                ),
+                                Text(
+                                  'ouvir',
+                                  style: AppTextStyles.micro.copyWith(
+                                    color: AppColors.purpleText,
                                   ),
-                                  Text(
-                                    'ouvir',
-                                    style: AppTextStyles.micro.copyWith(
-                                      color: AppColors.purpleText,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
@@ -266,48 +275,50 @@ class _WordCard extends StatelessWidget {
     final isRight = picked && correct;
     final isWrong = picked && !correct;
 
-    final card = AnimatedContainer(
-      duration: const Duration(milliseconds: 150),
-      height: 70,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: isRight ? AppColors.green : AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(
-          color: isRight
-              ? AppColors.greenDark
-              : isWrong
-              ? AppColors.red
-              : AppColors.border,
-          width: 3,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: isRight ? AppColors.greenDark : AppColors.border,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: Text(
-        word,
-        style: AppTextStyles.wordGlyph.copyWith(
-          color: isRight
-              ? Colors.white
-              : isWrong
-              ? AppColors.red
-              : AppColors.textDark,
-        ),
-      ),
-    );
-
-    return Semantics(
-      button: true,
+    return LelePressable(
+      onTap: onTap,
       selected: picked,
-      label: word,
+      semanticLabel: word,
       excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        child: BurstOverlay(
+      builder: (context, state) {
+        final card = AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          height: 70,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: isRight ? AppColors.green : AppColors.surface,
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            border: Border.all(
+              color: isRight
+                  ? AppColors.greenDark
+                  : isWrong
+                  ? AppColors.red
+                  : state.focused || state.hovered
+                  ? AppColors.orange
+                  : AppColors.border,
+              width: 3,
+            ),
+            boxShadow: [
+              if (state.focused)
+                const BoxShadow(color: AppColors.orange, spreadRadius: 4),
+              BoxShadow(
+                color: isRight ? AppColors.greenDark : AppColors.border,
+                offset: const Offset(0, 5),
+              ),
+            ],
+          ),
+          child: Text(
+            word,
+            style: AppTextStyles.wordGlyph.copyWith(
+              color: isRight
+                  ? Colors.white
+                  : isWrong
+                  ? AppColors.red
+                  : AppColors.textDark,
+            ),
+          ),
+        );
+        return BurstOverlay(
           trigger: isRight ? word : null,
           colors: AppColors.celebration,
           child: isRight
@@ -316,8 +327,8 @@ class _WordCard extends StatelessWidget {
                   trigger: isWrong ? wrongAttempts : null,
                   child: card,
                 ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

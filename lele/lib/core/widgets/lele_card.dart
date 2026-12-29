@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_spacing.dart';
+import 'lele_pressable.dart';
 
 /// A white panel with a soft border — the app's default container for a
 /// group of related content.
@@ -44,27 +45,43 @@ class LeleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final card = Container(
-      padding: padding,
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(borderRadius),
-        border: borderColor == null
-            ? null
-            : Border.all(color: borderColor!, width: borderWidth),
-      ),
-      child: child,
-    );
+    if (onTap == null) {
+      return Container(
+        padding: padding,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(borderRadius),
+          border: borderColor == null
+              ? null
+              : Border.all(color: borderColor!, width: borderWidth),
+        ),
+        child: child,
+      );
+    }
 
-    if (onTap == null) return card;
-
-    return Semantics(
-      button: true,
-      label: semanticLabel,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: card,
+    return LelePressable(
+      onTap: onTap,
+      semanticLabel: semanticLabel,
+      builder: (context, state) => Container(
+        padding: padding,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(borderRadius),
+          border: borderColor == null
+              ? null
+              : Border.all(
+                  color: state.focused
+                      ? AppColors.textDark
+                      : state.hovered
+                      ? AppColors.orange
+                      : borderColor!,
+                  width: borderWidth,
+                ),
+          boxShadow: state.focused
+              ? const [BoxShadow(color: AppColors.orange, spreadRadius: 3)]
+              : null,
+        ),
+        child: child,
       ),
     );
   }

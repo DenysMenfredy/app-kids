@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../config/app_config.dart';
 import '../consent/parent_consent.dart';
 import '../firebase/firebase_providers.dart';
+import '../platform/platform_providers.dart';
 
 /// What the app should do with Crashlytics for the current auth/consent state.
 ///
@@ -244,9 +245,19 @@ void installCrashReportingErrorHandlers(CrashReportingController controller) {
   };
 }
 
+/// Crashlytics has no web platform: web builds never instantiate the sink or
+/// show the analytics switch.
+bool crashReportingSupportedFor({
+  required bool useFirebase,
+  required bool isWeb,
+}) => useFirebase && !isWeb;
+
 /// UI-only support flag; tests can override it without touching Firebase.
 final crashReportingSupportedProvider = Provider<bool>(
-  (ref) => AppConfig.useFirebase,
+  (ref) => crashReportingSupportedFor(
+    useFirebase: AppConfig.useFirebase,
+    isWeb: ref.watch(isWebProvider),
+  ),
 );
 
 final crashReportingSinkProvider = Provider<CrashReportingSink>((ref) {
@@ -269,7 +280,7 @@ final crashReportingControllerProvider = Provider<CrashReportingController>((
 /// Watches Firebase auth and the server-owned consent document and reconciles
 /// Crashlytics with the result. Watched by the app widget so it stays alive.
 final crashReportingGateProvider = Provider<void>((ref) {
-  if (!AppConfig.useFirebase) return;
+  if (!ref.watch(crashReportingSupportedProvider)) return;
   final controller = ref.watch(crashReportingControllerProvider);
   final auth = ref.watch(firebaseAuthUserProvider);
   final consent = ref.watch(parentConsentStatusProvider);

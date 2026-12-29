@@ -1,0 +1,109 @@
+:root {
+  color-scheme: light;
+}
+
+.pwa-update {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  z-index: 9999;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  max-width: calc(100vw - 32px);
+  padding: 12px 16px;
+  transform: translateX(-50%);
+  border: 2px solid #EBDCC8;
+  border-radius: 18px;
+  background: #FFFFFF;
+  box-shadow: 0 8px 24px rgba(67, 48, 43, 0.18);
+  color: #43302B;
+  font: 600 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.pwa-update[hidden] {
+  display: none;
+}
+
+.pwa-update__action,
+.pwa-update__dismiss {
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+}
+
+.pwa-update__action {
+  background: #FF7A45;
+  color: #FFFFFF;
+}
+
+.pwa-update__dismiss {
+  background: transparent;
+  color: #8A7A66;
+  text-decoration: underline;
+}
+
+.pwa-update__action:focus-visible,
+.pwa-update__dismiss:focus-visible {
+  outline: 3px solid #43302B;
+  outline-offset: 2px;
+}
+
+.noscript,
+.offline-page {
+  margin: 0;
+  padding: 32px 20px;
+  background: #FDF6EC;
+  color: #43302B;
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.offline-page {
+  min-height: 100vh;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.offline-card {
+  width: 100%;
+  max-width: 440px;
+  padding: 28px 24px;
+  border: 2px solid #EBDCC8;
+  border-radius: 24px;
+  background: #FFFFFF;
+  text-align: center;
+}
+
+.offline-card h1 {
+  margin: 0 0 12px;
+  color: #E0561F;
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+.offline-card p {
+  margin: 0 0 16px;
+  color: #6B5248;
+}
+
+.offline-card a {
+  display: inline-block;
+  padding: 12px 20px;
+  border-radius: 14px;
+  background: #FF7A45;
+  color: #FFFFFF;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.offline-card a:focus-visible {
+  outline: 3px solid #43302B;
+  outline-offset: 2px;
+}

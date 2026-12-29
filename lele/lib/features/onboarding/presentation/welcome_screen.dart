@@ -8,6 +8,7 @@ import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/lele_button.dart';
+import '../../../core/widgets/lele_pressable.dart';
 
 class _Slide {
   const _Slide({
@@ -139,16 +140,18 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   onPressed: _next,
                 ),
               ),
-              GestureDetector(
+              LelePressable(
                 onTap: () => context.goNamed(AppRoutes.login),
-                behavior: HitTestBehavior.opaque,
-                child: Padding(
+                builder: (context, state) => Padding(
                   padding: const EdgeInsets.all(AppSpacing.md),
                   child: Text(
                     'Já tenho conta',
                     style: AppTextStyles.bodySmall.copyWith(
                       fontWeight: FontWeight.w700,
                       color: AppColors.textFaint,
+                      decoration: state.highlighted
+                          ? TextDecoration.underline
+                          : null,
                     ),
                   ),
                 ),

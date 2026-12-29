@@ -12,6 +12,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/lele_button.dart';
 import '../../../core/widgets/lele_mascot.dart';
+import '../../../core/widgets/lele_pressable.dart';
 import '../../../core/widgets/motion.dart';
 import '../../lesson/application/lesson_reward_provider.dart';
 import '../../lesson/domain/lesson_reward.dart';
@@ -204,9 +205,9 @@ class _UnlockedBookBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return LelePressable(
       onTap: onTap,
-      child: Container(
+      builder: (context, state) => Container(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.lg,
           vertical: AppSpacing.lg,
@@ -214,7 +215,15 @@ class _UnlockedBookBanner extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.purplePale,
           borderRadius: BorderRadius.circular(AppRadius.card),
-          border: Border.all(color: AppColors.purpleBorder, width: 2),
+          border: Border.all(
+            color: state.focused || state.hovered
+                ? AppColors.purple
+                : AppColors.purpleBorder,
+            width: 2,
+          ),
+          boxShadow: state.focused
+              ? const [BoxShadow(color: AppColors.orange, spreadRadius: 3)]
+              : null,
         ),
         child: Row(
           spacing: AppSpacing.md,
