@@ -5,8 +5,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/firebase/firebase_providers.dart';
+import '../../../core/storage/account_local_state.dart';
 import '../../../core/storage/local_storage.dart';
 import '../domain/account_deletion.dart';
+
+export '../../../core/storage/account_local_state.dart'
+    show clearAccountLocalState;
 
 /// Reauthentication and the server-owned deletion request.
 ///
@@ -179,22 +183,6 @@ class FirebaseAccountDeletionService implements AccountDeletionService {
     if (uid == null) return;
     await clearAccountLocalState(_prefs, uid);
   }
-}
-
-/// Removes only the deleted parent's cached state. Other accounts on the same
-/// device keep their scoped keys.
-Future<void> clearAccountLocalState(SharedPreferences prefs, String uid) async {
-  final prefixes = ['session.$uid.', 'lesson.pending.v1.$uid.'];
-  for (final key in prefs.getKeys().toList()) {
-    if (prefixes.any(key.startsWith)) {
-      await prefs.remove(key);
-    }
-  }
-  await prefs.remove('notifications.enabled.$uid');
-  // The installation belongs to this device; a deleted family must not keep
-  // receiving notifications under the old identity.
-  await prefs.remove('notifications.installation');
-  await prefs.remove('notifications.secret');
 }
 
 final accountDeletionServiceProvider = Provider<AccountDeletionService>((ref) {
