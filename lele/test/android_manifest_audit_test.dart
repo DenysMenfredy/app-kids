@@ -27,7 +27,7 @@ String manifestFixture({
         android:usesCleartextTraffic="$cleartext"
         ${debugNetworkConfig ? 'android:networkSecurityConfig="@xml/firebase_emulator_network_security_config"' : ''}
         ${debuggable ? 'android:debuggable="true"' : ''}
-        android:label="Lelê">
+        android:label="Letrando">
         <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="$messaging" />
         <meta-data android:name="firebase_analytics_collection_enabled" android:value="$analytics" />
         <meta-data android:name="firebase_crashlytics_collection_enabled" android:value="$crashlytics" />

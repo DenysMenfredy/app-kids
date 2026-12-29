@@ -150,9 +150,9 @@ void verifyManifest(
   final name = text('name');
   final shortName = text('short_name');
   final description = text('description');
-  if (!name.contains('Lelê') || shortName != 'Lelê') {
+  if (!name.contains('Letrando') || shortName != 'Letrando') {
     throw const FormatException(
-      'manifest.json precisa usar a marca Lelê em name/short_name.',
+      'manifest.json precisa usar a marca Letrando em name/short_name.',
     );
   }
   if (description == 'A new Flutter project.') {
@@ -266,8 +266,8 @@ void verifyIndexHtml(String source) {
     '<title>([^<]*)</title>',
     caseSensitive: false,
   ).firstMatch(source)?.group(1)?.trim();
-  if (title == null || !title.contains('Lelê')) {
-    throw const FormatException('index.html precisa do título da marca Lelê.');
+  if (title == null || !title.contains('Letrando')) {
+    throw const FormatException('index.html precisa do título da marca Letrando.');
   }
   if (title.toLowerCase() == 'lele') {
     throw const FormatException('index.html ainda usa o título de template.');
@@ -289,7 +289,7 @@ void verifyIndexHtml(String source) {
     'href="manifest.json"',
     'rel="apple-touch-icon"',
     'name="apple-mobile-web-app-title"',
-    'content="Lelê"',
+    'content="Letrando"',
     'src="flutter_bootstrap.js"',
     'src="pwa.js"',
     'id="pwa-update"',

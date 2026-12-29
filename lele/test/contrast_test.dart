@@ -15,7 +15,7 @@ double contrast(Color a, Color b) {
 }
 
 /// WCAG exempts logotypes; this is the wordmark on the splash screen.
-const _logotypes = {'Lelê'};
+const _logotypes = {'Letrando'};
 
 /// The nearest solid or gradient fills painted behind [text]. A gradient
 /// returns every stop, so the text has to read on the worst of them.

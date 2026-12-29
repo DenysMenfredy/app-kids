@@ -26,6 +26,7 @@ import '../../features/lesson/presentation/activities/trace_activity_screen.dart
 import '../../features/lesson/presentation/lesson_intro_screen.dart';
 import '../../features/notifications/presentation/notification_settings_screen.dart';
 import '../../features/onboarding/presentation/splash_screen.dart';
+import '../../features/onboarding/presentation/try_activity_screen.dart';
 import '../../features/onboarding/presentation/welcome_screen.dart';
 import '../../features/parental_gate/application/parental_gate.dart';
 import '../../features/parental_gate/presentation/parental_gate_screen.dart';
@@ -37,6 +38,7 @@ import '../../features/settings/presentation/account_settings_screen.dart';
 /// Route names — use these with `context.goNamed` so paths can change freely.
 abstract final class AppRoutes {
   static const splash = 'splash';
+  static const tryIt = 'tryIt';
   static const welcome = 'welcome';
   static const login = 'login';
   static const register = 'register';
@@ -63,7 +65,7 @@ abstract final class AppRoutes {
 }
 
 /// Screens a signed-out visitor is allowed to see.
-const _publicRoutes = {'/', '/welcome', '/login', '/register'};
+const _publicRoutes = {'/', '/try', '/welcome', '/login', '/register'};
 
 /// Keeps the parent on the right side of the sign-in boundary.
 ///
@@ -214,6 +216,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/',
         name: AppRoutes.splash,
         builder: (context, state) => const SplashScreen(),
+      ),
+      GoRoute(
+        path: '/try',
+        name: AppRoutes.tryIt,
+        builder: (context, state) => const TryActivityScreen(),
       ),
       GoRoute(
         path: '/welcome',

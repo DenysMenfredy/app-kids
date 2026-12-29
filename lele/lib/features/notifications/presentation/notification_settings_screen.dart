@@ -57,7 +57,7 @@ class _NotificationSettingsState
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    'Os avisos para os pais ficam no app Lelê para Android. '
+                    'Os avisos para os pais ficam no app Letrando para Android. '
                     'O navegador ainda não recebe notificações push nesta '
                     'versão; aprender continua disponível na web sem os '
                     'avisos.',

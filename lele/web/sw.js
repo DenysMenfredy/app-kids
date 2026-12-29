@@ -1,6 +1,6 @@
 'use strict';
 
-// Versioned service worker for the Lelê web/PWA shell.
+// Versioned service worker for the Letrando web/PWA shell.
 //
 // SW_VERSION is replaced after every build with a hash of the published files
 // (backend/scripts/web_build_version.mjs); do not bump it by hand.
@@ -154,7 +154,7 @@ async function fallbackNavigation() {
   if (offline) return offline;
   return new Response(
     '<!DOCTYPE html><html lang="pt-BR"><meta charset="utf-8">' +
-      '<title>Lelê — Offline</title><p>Você está offline.</p></html>',
+      '<title>Letrando — Offline</title><p>Você está offline.</p></html>',
     {
       status: 503,
       headers: { 'Content-Type': 'text/html; charset=utf-8' },

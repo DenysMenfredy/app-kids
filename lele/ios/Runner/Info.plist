@@ -15,7 +15,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Lelê</string>
+	<string>Letrando</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

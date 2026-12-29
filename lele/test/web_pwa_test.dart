@@ -19,8 +19,8 @@ void main() {
         File('web/manifest.json').readAsStringSync(),
       );
       expect(manifest['lang'], 'pt-BR');
-      expect(manifest['name'], contains('Lelê'));
-      expect(manifest['short_name'], 'Lelê');
+      expect(manifest['name'], contains('Letrando'));
+      expect(manifest['short_name'], 'Letrando');
       expect(manifest['description'], isNot(contains('Flutter')));
       expect(manifest['orientation'], 'any');
       expect(manifest['display'], 'standalone');

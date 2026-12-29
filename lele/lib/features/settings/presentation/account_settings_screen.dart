@@ -477,7 +477,7 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
                   const SizedBox(height: AppSpacing.sm),
                   Text(
                     isWeb
-                        ? 'Assinaturas do Lelê são gerenciadas no app para '
+                        ? 'Assinaturas do Letrando são gerenciadas no app para '
                               'Android, pela Google Play. Este site não '
                               'realiza compras nem gerencia assinaturas.'
                         : 'Excluir a conta não cancela uma assinatura feita na '

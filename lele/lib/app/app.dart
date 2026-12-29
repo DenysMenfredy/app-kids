@@ -83,7 +83,7 @@ class _LeleAppState extends ConsumerState<LeleApp> with WidgetsBindingObserver {
     ref.watch(crashReportingGateProvider);
     final router = ref.watch(appRouterProvider);
     return MaterialApp.router(
-      title: 'Lelê',
+      title: 'Letrando',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       builder: (context, child) => MediaQuery(

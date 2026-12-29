@@ -97,7 +97,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
               if (plans.isEmpty) ...[
                 Text(
                   isWeb
-                      ? 'A assinatura do Lelê é gerenciada no app para Android, pela Google Play. Este site não realiza compras nem checkout.'
+                      ? 'A assinatura do Letrando é gerenciada no app para Android, pela Google Play. Este site não realiza compras nem checkout.'
                       : 'Os planos e preços serão exibidos quando o catálogo da Google Play ou App Store estiver configurado e disponível.',
                   textAlign: TextAlign.center,
                   style: AppTextStyles.bodySmall,
@@ -127,7 +127,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
               const SizedBox(height: AppSpacing.md),
               Text(
                 isWeb
-                    ? 'O 1º módulo é gratuito. Para assinar ou gerenciar uma assinatura, use o app Lelê para Android na Google Play.'
+                    ? 'O 1º módulo é gratuito. Para assinar ou gerenciar uma assinatura, use o app Letrando para Android na Google Play.'
                     : 'O 1º módulo é gratuito. As assinaturas serão feitas exclusivamente pela Google Play ou App Store.',
                 textAlign: TextAlign.center,
                 style: AppTextStyles.nunito(
