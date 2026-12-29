@@ -66,6 +66,7 @@ describe("deletion worker claim policy", () => {
   it("keeps the tombstone and financial subscriptions out of the delete list", () => {
     assert.ok(DELETION_USER_COLLECTIONS.includes("children"));
     assert.ok(DELETION_USER_COLLECTIONS.includes("sessions"));
+    assert.ok(DELETION_USER_COLLECTIONS.includes("migrations"));
     assert.ok(!(DELETION_USER_COLLECTIONS as readonly string[]).includes("subscriptions"));
     assert.ok(!(DELETION_USER_COLLECTIONS as readonly string[]).includes("deletion"));
     assert.deepEqual(DELETION_PRESERVED_USER_COLLECTIONS, ["subscriptions", "deletion"]);

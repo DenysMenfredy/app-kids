@@ -32,7 +32,8 @@ deadline is inferred here.
    `children` (including daily summaries/bookmarks), `childCreationRequests`,
    `devices`, `entitlements`, `notifications`, `notificationPreferences`,
    `learningProgress`, `activityAttempts`, `sessions`, `gamification`,
-   `assessmentResults` and `consent`. Also delete the documents whose `uid`
+   `assessmentResults`, `consent` and `migrations` (amended 2026-12-29: the
+   migration tools store child and lesson IDs there). Also delete the documents whose `uid`
    matches in the top-level `scheduledNotifications`, `notificationTokens` and
    `notificationInstallations` collections (amended 2026-12-29); an update-time
    precondition keeps an installation already rebound to another account.
