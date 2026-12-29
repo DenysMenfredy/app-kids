@@ -82,6 +82,19 @@ void main() {
       }
     });
 
+    test('clean deep link keeps path and query through the parental gate', () {
+      final target = Uri.parse(
+        redirect(ParentalGate(), '/dashboard?tab=progress')!,
+      );
+      expect(target.path, '/parental-gate');
+      expect(target.queryParameters['from'], '/dashboard?tab=progress');
+      expect(target.toString(), isNot(contains('#')));
+      expect(
+        parentalGateDestination('/dashboard?tab=progress'),
+        '/dashboard?tab=progress',
+      );
+    });
+
     test('child screens stay open and lock the parent area again', () {
       for (final path in ['/child', '/lesson/tap', '/reward', '/books/sapo']) {
         final gate = ParentalGate()..unlock();

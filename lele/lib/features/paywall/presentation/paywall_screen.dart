@@ -94,11 +94,16 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
               const SizedBox(height: AppSpacing.sm),
               const _Benefit('Relatórios de progresso para os pais'),
               const SizedBox(height: AppSpacing.lg),
-              if (plans.isEmpty) ...[
+              if (isWeb) ...[
                 Text(
-                  isWeb
-                      ? 'A assinatura do Letrando é gerenciada no app para Android, pela Google Play. Este site não realiza compras nem checkout.'
-                      : 'Os planos e preços serão exibidos quando o catálogo da Google Play ou App Store estiver configurado e disponível.',
+                  'A assinatura do Letrando é gerenciada no app para Android, pela Google Play. Este site não realiza compras nem checkout.',
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.bodySmall,
+                ),
+                const SizedBox(height: AppSpacing.md),
+              ] else if (plans.isEmpty) ...[
+                Text(
+                  'Os planos e preços serão exibidos quando o catálogo da Google Play ou App Store estiver configurado e disponível.',
                   textAlign: TextAlign.center,
                   style: AppTextStyles.bodySmall,
                 ),
