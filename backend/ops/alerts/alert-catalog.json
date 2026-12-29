@@ -6,7 +6,7 @@
       "id": "cloud_functions_errors",
       "name": "Erros em Cloud Functions",
       "severity": "critical",
-      "signal": "Cloud Logging: severity>=ERROR em resource.type=cloud_function",
+      "signal": "Cloud Logging: severity>=ERROR AND (resource.type=\"cloud_run_revision\" OR resource.type=\"cloud_function\"). Functions v2 registram em cloud_run_revision; cloud_function cobre so onUserCreated (v1).",
       "condition": ">= 1 erro em janela de 5 minutos",
       "owner": "Backend / CTO de plantao",
       "runbookAction": "Identificar funcao e commit, conferir logs estruturados sem PII, pausar deploy e fazer rollback para o ultimo commit verde se correlacionado.",
