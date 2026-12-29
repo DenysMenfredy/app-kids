@@ -2,12 +2,13 @@
 
 // Versioned service worker for the Lelê web/PWA shell.
 //
-// Bump SW_VERSION whenever the precached shell or the caching rules change.
+// SW_VERSION is replaced after every build with a hash of the published files
+// (backend/scripts/web_build_version.mjs); do not bump it by hand.
 // Old cache buckets are removed in `activate`. The worker only handles
 // same-origin GET requests for the app shell and static assets; Auth,
 // Firestore, Functions and the Firebase JS SDK (cross-origin Google hosts)
 // pass straight through untouched.
-const SW_VERSION = 'lele-web-2026-12-29.1';
+const SW_VERSION = 'lele-web-dev';
 const CACHE_PREFIX = 'lele-web';
 const SHELL_CACHE = `${CACHE_PREFIX}-shell-${SW_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}-runtime-${SW_VERSION}`;

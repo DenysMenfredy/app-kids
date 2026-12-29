@@ -10,6 +10,8 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { buildVersion, stampedVersion } from "./web_build_version.mjs";
+
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const firebaseConfigPath = resolve(repoRoot, "backend/firebase.json");
 const buildDir = resolve(process.argv[2] ?? resolve(repoRoot, "lele/build/web"));
@@ -106,6 +108,11 @@ const serviceWorkers = ["sw.js", "flutter_service_worker.js", "service_worker.js
 const serviceWorker = serviceWorkers.find((name) => existsSync(resolve(buildDir, name)));
 assert.ok(serviceWorker, "service worker ausente no build web");
 const serviceWorkerSize = fileSize(resolve(buildDir, serviceWorker));
+assert.equal(
+  stampedVersion(buildDir),
+  buildVersion(buildDir),
+  "SW_VERSION não corresponde ao build; rode node backend/scripts/web_build_version.mjs após flutter build web",
+);
 
 const firebase = JSON.parse(readFileSync(firebaseConfigPath, "utf8"));
 const hosting = firebase.hosting;
@@ -228,7 +235,7 @@ console.log(
         display: manifest.display,
         icons: manifest.icons.length,
       },
-      serviceWorker: { file: serviceWorker, bytes: serviceWorkerSize },
+      serviceWorker: { file: serviceWorker, bytes: serviceWorkerSize, version: stampedVersion(buildDir) },
       hosting: {
         rewrites: hosting.rewrites.length,
         securityHeaders: [

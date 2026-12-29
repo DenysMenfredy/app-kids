@@ -73,6 +73,7 @@ Web/PWA notes:
 ```sh
 flutter build web --profile --no-web-resources-cdn --no-wasm-dry-run \
   --dart-define=USE_FIREBASE=true --dart-define=USE_EMULATOR=true
+node ../backend/scripts/web_build_version.mjs build/web
 dart tool/audit_web_shell.dart --source=web --build=build/web
 ```
 
