@@ -143,7 +143,9 @@ class _ListenActivityScreenState extends ConsumerState<ListenActivityScreen> {
           : _picked != null
           ? 'Escute de novo!'
           : null,
-      messageColor: _done && !_saveFailed ? AppColors.green : AppColors.red,
+      messageColor: _done && !_saveFailed
+          ? AppColors.textSuccess
+          : AppColors.redDark,
       child: Column(
         children: [
           Expanded(
@@ -172,7 +174,7 @@ class _ListenActivityScreenState extends ConsumerState<ListenActivityScreen> {
                             width: 110,
                             height: 110,
                             decoration: BoxDecoration(
-                              color: AppColors.purple,
+                              color: AppColors.purpleStrong,
                               shape: BoxShape.circle,
                               border: state.focused
                                   ? Border.all(
@@ -203,7 +205,7 @@ class _ListenActivityScreenState extends ConsumerState<ListenActivityScreen> {
                                 Text(
                                   'ouvir',
                                   style: AppTextStyles.micro.copyWith(
-                                    color: AppColors.purpleText,
+                                    color: Colors.white,
                                   ),
                                 ),
                               ],
@@ -311,7 +313,7 @@ class _WordCard extends StatelessWidget {
             word,
             style: AppTextStyles.wordGlyph.copyWith(
               color: isRight
-                  ? Colors.white
+                  ? AppColors.onFill(AppColors.green)
                   : isWrong
                   ? AppColors.red
                   : AppColors.textDark,

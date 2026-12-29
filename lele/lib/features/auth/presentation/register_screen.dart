@@ -282,7 +282,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                             'Entrar',
                             style: AppTextStyles.bodySmall.copyWith(
                               fontWeight: FontWeight.w800,
-                              color: AppColors.orangeDark,
+                              color: AppColors.textAccent,
                               decoration: state.highlighted
                                   ? TextDecoration.underline
                                   : null,
@@ -328,10 +328,10 @@ class _LgpdNotice extends StatelessWidget {
               color: AppColors.teal,
               borderRadius: BorderRadius.circular(AppRadius.bar),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.check_rounded,
               size: 14,
-              color: Colors.white,
+              color: AppColors.onFill(AppColors.teal),
             ),
           ),
           Expanded(

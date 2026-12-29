@@ -67,7 +67,7 @@ class LeleTextField extends StatelessWidget {
         errorText: errorText,
         errorStyle: AppTextStyles.bodySmall.copyWith(
           fontWeight: FontWeight.w700,
-          color: AppColors.red,
+          color: AppColors.redDark,
         ),
         enabledBorder: _border(AppColors.border),
         focusedBorder: _border(AppColors.orange),

@@ -88,7 +88,7 @@ class StoryPlayer extends ConsumerWidget {
           : state.correct
           ? 'Muito bem! ★'
           : 'Vamos tentar de novo!',
-      messageColor: state.correct ? AppColors.green : AppColors.red,
+      messageColor: state.correct ? AppColors.textSuccess : AppColors.redDark,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

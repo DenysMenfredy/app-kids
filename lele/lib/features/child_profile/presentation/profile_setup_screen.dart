@@ -215,7 +215,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
           '$age',
           style: AppTextStyles.baloo(
             20,
-            color: selected ? Colors.white : AppColors.textMuted,
+            color: selected ? AppColors.onPrimary : AppColors.textMuted,
           ),
         ),
       ),

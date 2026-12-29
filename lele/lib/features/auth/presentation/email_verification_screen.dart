@@ -181,7 +181,7 @@ class _EmailVerificationScreenState
                     child: const Icon(
                       Icons.mark_email_read_rounded,
                       size: 42,
-                      color: AppColors.orangeDark,
+                      color: AppColors.textAccent,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xl),
@@ -219,7 +219,7 @@ class _EmailVerificationScreenState
                           ? 'Reenviar link em ${_secondsToResend}s'
                           : 'Reenviar link de confirmação',
                       style: AppTextStyles.bodySmall.copyWith(
-                        color: AppColors.orangeDark,
+                        color: AppColors.textAccent,
                         fontWeight: FontWeight.w800,
                       ),
                     ),

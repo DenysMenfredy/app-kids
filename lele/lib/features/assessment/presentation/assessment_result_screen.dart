@@ -56,10 +56,10 @@ class AssessmentResultScreen extends ConsumerWidget {
                         ),
                       ],
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.star_rounded,
                       size: 52,
-                      color: Colors.white,
+                      color: AppColors.onFill(AppColors.yellow),
                     ),
                   ),
                 ),
@@ -91,7 +91,7 @@ class AssessmentResultScreen extends ConsumerWidget {
                       style: AppTextStyles.nunito(
                         12,
                         weight: FontWeight.w700,
-                        color: AppColors.teal,
+                        color: AppColors.tealDark,
                         letterSpacing: 0.7,
                       ),
                     ),

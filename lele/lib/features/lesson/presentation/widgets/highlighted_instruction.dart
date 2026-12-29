@@ -30,7 +30,7 @@ class HighlightedInstruction extends StatelessWidget {
         children: [
           TextSpan(
             text: token,
-            style: AppTextStyles.heading.copyWith(color: AppColors.orangeDark),
+            style: AppTextStyles.heading.copyWith(color: AppColors.textAccent),
           ),
           TextSpan(text: parts.after, style: style),
         ],
