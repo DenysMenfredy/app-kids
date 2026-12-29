@@ -12,8 +12,9 @@
  *
  * Requirements:
  *   - Application Default Credentials for a principal allowed to manage
- *     Auth/Firestore and exchange App Check debug tokens in the project.
- *   - A debug token registered for the project's Android app in App Check:
+ *     Auth/Firestore in the project.
+ *   - A debug token registered for the project's Android app in App Check
+ *     (the exchange endpoint itself uses the public Firebase API key):
  *       APP_CHECK_DEBUG_TOKEN=<token> npm run smoke:dev -- --project letrando-dev-app
  *
  * The web API key and Android app ID are public client config; they are read
@@ -115,20 +116,15 @@ async function request(url, { headers = {}, body } = {}) {
   return { status: response.status, json };
 }
 
-async function accessToken(credential) {
-  const token = await credential.getAccessToken();
-  if (!token?.access_token) throw new Error("Application Default Credentials returned no access token.");
-  return token.access_token;
-}
-
-async function exchangeDebugToken(accessTokenValue) {
+async function exchangeDebugToken(apiKey) {
+  // ExchangeDebugToken is a client-style endpoint authenticated by the public
+  // Firebase API key, not by OAuth/ADC. Sending an OAuth Bearer token here is
+  // rejected with HTTP 401 even when the debug token is registered.
   const url =
     `https://firebaseappcheck.googleapis.com/v1/projects/${project}/apps/` +
-    `${encodeURIComponent(androidAppId)}:exchangeDebugToken`;
-  const response = await request(url, {
-    headers: { Authorization: `Bearer ${accessTokenValue}` },
-    body: { debugToken },
-  });
+    `${encodeURIComponent(androidAppId)}:exchangeDebugToken` +
+    `?key=${encodeURIComponent(apiKey)}`;
+  const response = await request(url, { body: { debugToken } });
   if (!response.json?.token) {
     throw new Error(
       `App Check debug-token exchange failed (HTTP ${response.status}). ` +
@@ -185,7 +181,7 @@ try {
 }
 
 try {
-  const appCheckToken = await exchangeDebugToken(await accessToken(credential));
+  const appCheckToken = await exchangeDebugToken(webApiKey);
   pass("App Check debug token exchanged for a project token");
 
   const suffix = randomBytes(8).toString("hex");

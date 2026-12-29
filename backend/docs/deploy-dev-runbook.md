@@ -145,6 +145,23 @@ printf 'whsec_%s' "$(openssl rand -hex 32)" | \
   gcloud secrets create STRIPE_WEBHOOK_SECRET --project="$PROJECT" --data-file=-
 ```
 
+For the first deploy, pre-create the Docker repository used by Cloud Functions
+builds so the 1st gen function does not race the auto-created repository, and
+create/allow the Eventarc service agent before deploying Eventarc triggers:
+
+```sh
+gcloud artifacts repositories create gcf-artifacts \
+  --project="$PROJECT" --location=southamerica-east1 \
+  --repository-format=docker --description="Cloud Functions artifacts"
+gcloud beta services identity create --service=eventarc.googleapis.com --project="$PROJECT"
+```
+
+Cloud Run's default **Total CPU allocation** quota is 20 vCPU per project per
+region. The backend has 24 second-generation functions and `index.ts` sets
+`cpu: 0.5` for each (12 vCPU total); do not raise it back to 1 vCPU without a
+quota increase or removing functions, otherwise the first deploy fails with
+`Quota exceeded for total allowable CPU per project per region`.
+
 ### 3. GitHub Environment
 
 The three Environments exist (created 2026-12-29), each with the repository
@@ -157,8 +174,9 @@ is no second GitHub identity yet.
 | `staging` | `main` | blocked |
 | `production` | `main` and `v*` tags | blocked |
 
-`dev` was configured on 2026-12-29; `staging` and `production` hold no variables
-or secrets yet. The ones of `dev`:
+`dev` and `staging` were configured on 2026-12-29; `production` holds no
+variables or secrets yet. The ones of `dev` (use the matching project IDs,
+URLs, origins and `price_<env>_disabled` values for `staging`):
 
 ```sh
 gh variable set GCP_WORKLOAD_IDENTITY_PROVIDER --env dev \
@@ -357,5 +375,7 @@ does not claim a deploy.
 | `google-github-actions/auth` permission/attribute error | WIF provider, repository condition or `workloadIdentityUser` binding is wrong. |
 | Callable returns `401 UNAUTHENTICATED` | App Check header missing, debug token not registered for this Android app, or token expired. |
 | `createChildProfile` fails with `FAILED_PRECONDITION` | The synthetic user is not email-verified; the script sets it, so check for a stale token. |
+| `Quota exceeded for total allowable CPU` | New projects have 20 vCPU per region and creating all functions at once exceeds it. The workflow retries up to 3 times; if it still fails, wait a few minutes and run it again. |
+| `Permission denied while using the Eventarc Service Agent` or `gcf-artifacts not found` | First deploy only: Google is still creating the agent/repository. The retry covers it. |
 | Seed stops with “Refusing to seed a production project” | Expected; production content goes through `manageContent`. |
 | Smoke cleanup error | The script deletes Auth first, then `users/{uid}`; re-run it and inspect the Auth/Firestore records for the synthetic `@example.test` account only. |

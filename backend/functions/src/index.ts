@@ -4,7 +4,10 @@ import { setGlobalOptions } from "firebase-functions/v2";
 initializeApp();
 
 // Brazil market: run everything out of São Paulo (spec: Market Brazil).
-setGlobalOptions({ region: "southamerica-east1", maxInstances: 10 });
+// 0.5 vCPU per function keeps the 24 Cloud Run (2nd gen) functions at 12 vCPU,
+// inside the default 20 vCPU per project/region quota; see the deploy runbook
+// before raising CPU or adding more 2nd gen functions.
+setGlobalOptions({ region: "southamerica-east1", maxInstances: 10, cpu: 0.5 });
 
 // auth/
 export { onUserCreated } from "./auth/on_user_created";
