@@ -51,7 +51,7 @@ class RewardScreen extends ConsumerWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Center(
+                    Center(
                       // The confetti behind this falls for as long as the
                       // screen is open; the burst is the arrival itself.
                       child: BurstOverlay(
@@ -59,9 +59,9 @@ class RewardScreen extends ConsumerWidget {
                         colors: AppColors.celebration,
                         flecks: 22,
                         child: PopIn(
-                          child: LeleMascot(
+                          child: LeleMascot.celebrating(
                             semanticLabel: 'O mascote Lelê comemorando',
-                            size: 180,
+                            size: context.isShort ? 150 : 210,
                           ),
                         ),
                       ),
@@ -161,7 +161,7 @@ class _RewardStat extends StatelessWidget {
     return Container(
       constraints: const BoxConstraints(minWidth: 86),
       padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.xl,
+        horizontal: AppSpacing.sm,
         vertical: AppSpacing.lg,
       ),
       decoration: BoxDecoration(
@@ -176,12 +176,14 @@ class _RewardStat extends StatelessWidget {
             duration: duration,
             builder: (context, value) => Text(
               '$prefix$value',
+              textAlign: TextAlign.center,
               style: AppTextStyles.heading.copyWith(color: color),
             ),
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
             label,
+            textAlign: TextAlign.center,
             style: AppTextStyles.nunito(
               12,
               weight: FontWeight.w700,
