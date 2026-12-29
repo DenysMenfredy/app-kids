@@ -184,11 +184,18 @@ export async function processDeletion(
   }
 }
 
-/** Finds due tombstones and processes them one by one; one failure is isolated. */
+/**
+ * Finds due tombstones, oldest first, and processes them one by one; one
+ * failure is isolated. Filtering by due time in the query (instead of only in
+ * the claim) keeps jobs waiting for a retry from filling the page and starving
+ * the ones that are ready.
+ */
 export async function runDeletionSweep(nowMillis = Date.now()): Promise<void> {
   const snapshot = await db()
     .collectionGroup("deletion")
     .where("status", "in", ["requested", "failed", "processing"])
+    .where("nextAttemptAt", "<=", Timestamp.fromMillis(nowMillis))
+    .orderBy("nextAttemptAt")
     .limit(50)
     .get();
 

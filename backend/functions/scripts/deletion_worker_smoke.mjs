@@ -42,6 +42,8 @@ const users = [];
 
 // More queue jobs than one delete page, so the smoke exercises pagination.
 const QUEUE_JOBS = 205;
+// More waiting tombstones than one sweep page.
+const WAITING_JOBS = 55;
 
 async function seedTopLevelData(uid, queueJobs = 1) {
   const batch = db.batch();
@@ -187,7 +189,31 @@ try {
   assert.equal(retryTombstone.get("status"), "completed");
   await expectMissing(`users/${retryUid}/children/child1`);
 
-  console.log("account deletion worker: explicit collections, top-level notification records, Storage, Auth, financial placeholder, tombstone, late-callback guard and failed retry passed");
+  // A backlog of jobs in backoff, larger than one sweep page, must not hide a
+  // due one. The waiting ids sort first, as an unordered query would read them.
+  const waiting = db.batch();
+  for (let index = 0; index < WAITING_JOBS; index++) {
+    const waitingUid = `00_waiting_${String(index).padStart(3, "0")}`;
+    users.push(waitingUid);
+    waiting.set(db.doc(`users/${waitingUid}/deletion/current`), {
+      schemaVersion: 1, uid: waitingUid, status: "failed", attempts: 3,
+      nextAttemptAt: Timestamp.fromMillis(Date.now() + 60 * 60 * 1000),
+    });
+  }
+  await waiting.commit();
+  const dueUid = await createSyntheticUser("due");
+  await seedDeletionData(dueUid);
+  await runDeletionSweep(Date.now());
+  assert.equal(
+    (await db.doc(`users/${dueUid}/deletion/current`).get()).get("status"),
+    "completed",
+    "a due deletion must not starve behind jobs waiting for a retry",
+  );
+  const untouched = await db.doc("users/00_waiting_000/deletion/current").get();
+  assert.equal(untouched.get("status"), "failed");
+  assert.equal(untouched.get("attempts"), 3);
+
+  console.log("account deletion worker: explicit collections, top-level notification records, Storage, Auth, financial placeholder, tombstone, late-callback guard, failed retry and due-queue fairness passed");
 } finally {
   for (const uid of users) {
     await cleanup(uid);
