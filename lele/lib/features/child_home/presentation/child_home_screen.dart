@@ -225,7 +225,7 @@ class _TodayLessonCard extends StatelessWidget {
           child: Row(
             spacing: AppSpacing.lg,
             children: [
-              const LeleMascot(size: 58),
+              const LeleMascot.face(size: 58),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

@@ -30,12 +30,7 @@ class AssessmentIntroScreen extends ConsumerWidget {
             children: [
               const Center(
                 child: FloatingWidget(
-                  child: LeleMascot(
-                    semanticLabel: 'O mascote Lelê',
-                    size: 110,
-                    color: AppColors.teal,
-                    mouthColor: AppColors.tealDark,
-                  ),
+                  child: LeleMascot(semanticLabel: 'O mascote Lelê', size: 170),
                 ),
               ),
               const SizedBox(height: AppSpacing.xxl),

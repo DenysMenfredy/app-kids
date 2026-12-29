@@ -14,6 +14,7 @@ import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/lele_button.dart';
+import '../../../core/widgets/lele_mascot.dart';
 import '../../../core/widgets/letter_card.dart';
 import '../../../core/widgets/motion.dart';
 import '../../../core/widgets/speak_button.dart';
@@ -155,7 +156,7 @@ class _TryActivityScreenState extends ConsumerState<TryActivityScreen> {
                       ),
                     )
                   : Image.asset(
-                      'assets/images/onboarding/mascot_reading.png',
+                      LeleMascot.asset,
                       fit: BoxFit.contain,
                       semanticLabel: 'O mascote Lelê',
                     ),

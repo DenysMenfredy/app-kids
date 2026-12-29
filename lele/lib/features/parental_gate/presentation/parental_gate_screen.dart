@@ -95,10 +95,9 @@ class _ParentalGateScreenState extends ConsumerState<ParentalGateScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const Center(
-                  child: LeleMascot(
+                  child: LeleMascot.face(
                     semanticLabel: 'O mascote Lelê',
-                    size: 90,
-                    color: AppColors.orangeSoft,
+                    size: 96,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xl),

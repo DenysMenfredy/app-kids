@@ -18,7 +18,6 @@ import '../../lesson/application/lesson_reward_provider.dart';
 import '../../lesson/domain/lesson_reward.dart';
 import '../../session/application/child_provider.dart';
 import '../../session/application/progress_provider.dart';
-import '../../session/presentation/child_avatar_style.dart';
 
 class RewardScreen extends ConsumerWidget {
   const RewardScreen({super.key});
@@ -52,7 +51,7 @@ class RewardScreen extends ConsumerWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Center(
+                    const Center(
                       // The confetti behind this falls for as long as the
                       // screen is open; the burst is the arrival itself.
                       child: BurstOverlay(
@@ -62,10 +61,7 @@ class RewardScreen extends ConsumerWidget {
                         child: PopIn(
                           child: LeleMascot(
                             semanticLabel: 'O mascote Lelê comemorando',
-                            size: 130,
-                            color: child.avatar.color,
-                            mouthColor: child.avatar.mouthColor,
-                            withEars: true,
+                            size: 180,
                           ),
                         ),
                       ),
