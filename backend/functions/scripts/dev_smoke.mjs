@@ -17,8 +17,10 @@
  *     (the exchange endpoint itself uses the public Firebase API key):
  *       APP_CHECK_DEBUG_TOKEN=<token> npm run smoke:dev -- --project letrando-dev-app
  *
- * The web API key and Android app ID are public client config; they are read
- * from lele/config/firebase.<env>.json unless --web-api-key is passed.
+ * The Android API key, package name and Android app ID are public client
+ * config; they are read from lele/config/firebase.<env>.json unless
+ * --web-api-key is passed. The key is restricted to the Android app, so both
+ * client calls below send X-Android-Package and X-Android-Cert.
  */
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
@@ -69,10 +71,23 @@ try {
 const webApiKey = arg("web-api-key") ?? process.env.FIREBASE_WEB_API_KEY ??
   clientConfig.FIREBASE_ANDROID_API_KEY;
 const androidAppId = clientConfig.FIREBASE_ANDROID_APP_ID;
-if (!webApiKey || !androidAppId) {
-  console.error(`${configPath} is missing FIREBASE_ANDROID_API_KEY or FIREBASE_ANDROID_APP_ID.`);
+const androidPackageName = clientConfig.FIREBASE_ANDROID_PACKAGE_NAME;
+if (!webApiKey || !androidAppId || !androidPackageName) {
+  console.error(
+    `${configPath} is missing FIREBASE_ANDROID_API_KEY, ` +
+      "FIREBASE_ANDROID_APP_ID or FIREBASE_ANDROID_PACKAGE_NAME.",
+  );
   process.exit(2);
 }
+// Public SHA-1 of the dev debug certificate (for example in
+// backend/docs/auth-providers.md), without colons because Identity Toolkit
+// rejects the colon-separated form. The restricted dev Android API key checks
+// both Android headers on client-style calls; without them Google returns 403.
+const ANDROID_CERT_SHA1 = "2ECAC7F32D02F3B7FD548523BB8AC14E87766466";
+const androidApiKeyHeaders = {
+  "X-Android-Package": androidPackageName,
+  "X-Android-Cert": ANDROID_CERT_SHA1,
+};
 
 const debugToken = process.env.APP_CHECK_DEBUG_TOKEN;
 if (!debugToken) {
@@ -119,12 +134,16 @@ async function request(url, { headers = {}, body } = {}) {
 async function exchangeDebugToken(apiKey) {
   // ExchangeDebugToken is a client-style endpoint authenticated by the public
   // Firebase API key, not by OAuth/ADC. Sending an OAuth Bearer token here is
-  // rejected with HTTP 401 even when the debug token is registered.
+  // rejected with HTTP 401 even when the debug token is registered. It also
+  // expects the Android app headers of the restricted Android API key.
   const url =
     `https://firebaseappcheck.googleapis.com/v1/projects/${project}/apps/` +
     `${encodeURIComponent(androidAppId)}:exchangeDebugToken` +
     `?key=${encodeURIComponent(apiKey)}`;
-  const response = await request(url, { body: { debugToken } });
+  const response = await request(url, {
+    headers: androidApiKeyHeaders,
+    body: { debugToken },
+  });
   if (!response.json?.token) {
     throw new Error(
       `App Check debug-token exchange failed (HTTP ${response.status}). ` +
@@ -202,7 +221,10 @@ try {
 
   const signIn = await request(
     `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(webApiKey)}`,
-    { body: { email: user.email, password, returnSecureToken: true } },
+    {
+      headers: androidApiKeyHeaders,
+      body: { email: user.email, password, returnSecureToken: true },
+    },
   );
   if (!signIn.json?.idToken) {
     throw new Error(`Synthetic sign-in failed (HTTP ${signIn.status}).`);

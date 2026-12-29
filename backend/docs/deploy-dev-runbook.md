@@ -292,6 +292,15 @@ Expected evidence: a green run, the deploy log ending with the Functions,
 rules, indexes and Storage deploy summaries, the seed summary, and a
 `dev-smoke-evidence` artifact whose `status` is `passed`.
 
+To re-run only the deployed dev smoke without deploying or seeding, dispatch
+the manual smoke workflow (same `dev` Environment secret and artifact):
+
+```sh
+gh workflow run smoke-dev.yml
+gh run list --workflow=smoke-dev.yml --limit 1
+gh run watch <RUN_ID>
+```
+
 Local fallback (owner Firebase CLI login; do not use production creds):
 
 ```sh
