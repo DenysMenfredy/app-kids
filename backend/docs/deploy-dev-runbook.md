@@ -119,13 +119,19 @@ projects/221951847612/locations/global/workloadIdentityPools/github/providers/gi
 
 ### 3. GitHub Environment
 
-Create the `dev` Environment with required reviewers (the release workflow
-uses the same environment pattern). Then set its variables and the smoke
-secret:
+The three Environments exist (created 2026-12-29), each with the repository
+owner as required reviewer. The owner may approve their own run, because there
+is no second GitHub identity yet.
+
+| Environment | Can deploy from | Admin bypass of the approval |
+| --- | --- | --- |
+| `dev` | any branch | allowed |
+| `staging` | `main` | blocked |
+| `production` | `main` and `v*` tags | blocked |
+
+They hold no variables or secrets yet. Set those of `dev`:
 
 ```sh
-gh api --method PUT repos/DenysMenfredy/app-kids/environments/dev
-
 gh variable set GCP_WORKLOAD_IDENTITY_PROVIDER --env dev \
   --body "projects/221951847612/locations/global/workloadIdentityPools/github/providers/github"
 gh variable set GCP_DEPLOY_SERVICE_ACCOUNT --env dev \
@@ -135,8 +141,7 @@ gh variable set GCP_DEPLOY_SERVICE_ACCOUNT --env dev \
 gh secret set DEV_APP_CHECK_DEBUG_TOKEN --env dev
 ```
 
-Add required reviewers in **Settings → Environments → dev → Required
-reviewers** so a human authorizes the deploy. The workflow does not
+The approval is a human decision on every run. The workflow does not
 auto-approve, merge or promote to production.
 
 ### 4. App Check for the dev app
@@ -298,7 +303,7 @@ Observed with an owner Firebase token and the GitHub API before this PR:
 | Storage buckets | none |
 | App Check API | enabled; no provider config, no debug tokens |
 | Firebase apps | Android dev app registered; iOS deferred by ADR 0019 |
-| GitHub `dev` Environment | absent |
+| GitHub Environments | `dev`, `staging` and `production` created with required reviewer |
 | GitHub repo variables/secrets | none (`GCP_*` missing) |
 
 So the first deploy cannot be green yet. The blocking owner action is to enable
