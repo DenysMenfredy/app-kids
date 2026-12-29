@@ -48,6 +48,9 @@ flutter:
     # Google's official "G" mark, with its 2.0x/3.0x density variants
     # alongside. See assets/images/google/README.md before touching these.
     - assets/images/google/
+    # Also the source of the public pages; see tool/build_legal_pages.dart.
+    - assets/legal/termos.md
+    - assets/legal/privacidade.md
 
   fonts:
     - family: Baloo 2

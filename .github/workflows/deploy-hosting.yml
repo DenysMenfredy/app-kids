@@ -77,6 +77,12 @@ jobs:
         working-directory: lele
         run: flutter pub get
 
+      # Drafts stay in dev and staging; the public only sees approved texts.
+      - name: Require approved legal texts in production
+        if: env.APP_ENV == 'production'
+        working-directory: lele
+        run: dart tool/build_legal_pages.dart --require-approved
+
       - name: Verify public Firebase web config for this environment
         working-directory: lele
         run: |

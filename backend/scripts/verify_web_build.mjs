@@ -104,6 +104,18 @@ assert.ok(declaredSizes.has("192x192"), "manifest precisa de ícone 192x192");
 assert.ok(declaredSizes.has("512x512"), "manifest precisa de ícone 512x512");
 assert.ok(maskable, "manifest precisa de ícone maskable");
 
+// Public legal pages: Hosting must find them before the SPA rewrite does, and
+// the CSP blocks inline scripts, so they carry none.
+for (const page of ["termos", "privacidade", "excluir-conta"]) {
+  const file = resolve(buildDir, page, "index.html");
+  fileSize(file);
+  const html = readFileSync(file, "utf8");
+  assert.match(html, /<h1>[^<]+<\/h1>/, `página pública sem título: ${page}`);
+  assert.ok(html.includes("/legal.css"), `página pública sem estilo: ${page}`);
+  assert.doesNotMatch(html, /<script/i, `página pública com script: ${page}`);
+}
+fileSize(resolve(buildDir, "legal.css"));
+
 const serviceWorkers = ["sw.js", "flutter_service_worker.js", "service_worker.js"];
 const serviceWorker = serviceWorkers.find((name) => existsSync(resolve(buildDir, name)));
 assert.ok(serviceWorker, "service worker ausente no build web");

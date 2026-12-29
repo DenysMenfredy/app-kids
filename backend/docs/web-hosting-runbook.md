@@ -243,6 +243,18 @@ Rollback: redeploy do último commit verde pelo mesmo workflow ou
 (confirmar o histórico de releases antes). Não apagar dados/Rules como
 rollback.
 
+## Páginas públicas (Termos, Privacidade e exclusão de conta)
+
+- Endereços: `/termos/`, `/privacidade/` e `/excluir-conta/`. São páginas
+  estáticas, sem script; o service worker não as guarda como tela do app.
+- Fonte única: `lele/assets/legal/*.md`. O app mostra os mesmos textos. Depois
+  de editar, rode em `lele/`: `dart tool/build_legal_pages.dart`. Os testes
+  falham se as páginas ficarem desatualizadas.
+- Enquanto `legalTextsApproved` for `false`, tudo aparece como rascunho e os
+  workflows de produção (Hosting e Android) param. Para publicar: preencher
+  todos os campos em [colchetes], obter a aprovação jurídica, mudar para `true`
+  e atualizar a versão do consentimento no app e no backend.
+
 ## Evidência local
 
 - F0: `docs/evidence/web/f0-backend-foundation-2026-12-29.md` (CORS, Rules,

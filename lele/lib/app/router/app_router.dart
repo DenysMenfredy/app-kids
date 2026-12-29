@@ -18,6 +18,8 @@ import '../../features/books/presentation/books_screen.dart';
 import '../../features/child_home/presentation/child_home_screen.dart';
 import '../../features/child_profile/presentation/profile_setup_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
+import '../../features/legal/domain/legal_document.dart';
+import '../../features/legal/presentation/legal_document_screen.dart';
 import '../../features/lesson/presentation/activities/listen_activity_screen.dart';
 import '../../features/lesson/presentation/activities/match_activity_screen.dart';
 import '../../features/lesson/presentation/activities/story_activity_screen.dart';
@@ -62,10 +64,20 @@ abstract final class AppRoutes {
   static const reward = 'reward';
   static const books = 'books';
   static const bookReader = 'bookReader';
+  static const terms = 'terms';
+  static const privacy = 'privacy';
 }
 
 /// Screens a signed-out visitor is allowed to see.
-const _publicRoutes = {'/', '/try', '/welcome', '/login', '/register'};
+const _publicRoutes = {
+  '/',
+  '/try',
+  '/welcome',
+  '/login',
+  '/register',
+  '/termos',
+  '/privacidade',
+};
 
 /// Keeps the parent on the right side of the sign-in boundary.
 ///
@@ -236,6 +248,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/register',
         name: AppRoutes.register,
         builder: (context, state) => const RegisterScreen(),
+      ),
+      // Same paths as the static public pages, so reloading on the web shows
+      // the same text.
+      GoRoute(
+        path: '/termos',
+        name: AppRoutes.terms,
+        builder: (context, state) =>
+            const LegalDocumentScreen(document: LegalDocument.terms),
+      ),
+      GoRoute(
+        path: '/privacidade',
+        name: AppRoutes.privacy,
+        builder: (context, state) =>
+            const LegalDocumentScreen(document: LegalDocument.privacy),
       ),
       GoRoute(
         path: '/verify-email',

@@ -14,6 +14,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/lele_button.dart';
 import '../../auth/application/auth_controller.dart';
+import '../../legal/presentation/legal_links.dart';
 import '../application/account_deletion_controller.dart';
 import '../domain/account_deletion.dart';
 import '../domain/store_links.dart';
@@ -468,6 +469,9 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
               ],
               const SizedBox(height: AppSpacing.xl),
             ],
+            Text('Documentos', style: AppTextStyles.screenTitle),
+            const LegalLinks(),
+            const SizedBox(height: AppSpacing.xl),
             Text('Excluir conta', style: AppTextStyles.screenTitle),
             const SizedBox(height: AppSpacing.md),
             Text(
