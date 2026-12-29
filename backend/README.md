@@ -293,7 +293,7 @@ FIRESTORE_EMULATOR_HOST=localhost:8080 npm run seed -- --project letrando-dev-ap
 GOOGLE_APPLICATION_CREDENTIALS=sa.json npm run seed -- --project letrando-dev-app
 
 # Security Rules tests — 49 tests against the Firestore emulator.
-# firebase-tools is a local devDependency; the emulator needs Java 11+.
+# firebase-tools is a local devDependency; the emulator needs Java 25+.
 cd ../test/rules
 npm install
 npm test                # firebase emulators:exec → node --test (49 tests)
