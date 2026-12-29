@@ -69,3 +69,20 @@ export policy) remains open with the placeholder version
   off, deletion tombstone and other-purpose-only cases (7 regressions, no real
   event emitted).
 - Functions suite `npm test` passes 151 tests on this branch.
+
+## Amendment — usage data is its own purpose (2026-12-29)
+
+The app's only switch said "Enviar relatórios de erro", but it set `analytics`,
+which also released server usage events (score, duration, streak). Parents were
+not told that, so one choice cannot stand for both:
+
+- `analytics` keeps what the switch described: crash reports from the device.
+- The new purpose `usageData` gates `trackServerEvent`. Wherever the sections
+  above say `purposes.analytics` for server events, read `purposes.usageData`.
+- Both start false and have separate switches with the full list of what is
+  sent. The web shows only usage data, because it has no Crashlytics.
+- Records and clients without `usageData` stay valid and read as false. Nobody
+  who had turned on crash reports is opted into usage events.
+- Release order: backend first. An older backend rejects the new key, and an
+  app from before this change asks for the terms again when it reads a record
+  that has it.

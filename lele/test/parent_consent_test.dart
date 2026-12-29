@@ -146,6 +146,30 @@ void main() {
       expect(outdated.analyticsAllowed, isFalse);
     });
 
+    test(
+      'a record from before usageData stays valid and does not allow it',
+      () {
+        final legacy = parentConsentStatusFrom(
+          data: current()
+            ..['purposes'] = {
+              'notifications': true,
+              'marketing': false,
+              'analytics': true,
+            },
+          uid: 'parent-1',
+        );
+        expect(legacy.required, isFalse);
+        expect(legacy.analyticsAllowed, isTrue);
+        expect(legacy.usageDataAllowed, isFalse);
+        expect(consentPurposesWithUsageData(status: legacy, enabled: true), {
+          'notifications': true,
+          'marketing': false,
+          'analytics': true,
+          'usageData': true,
+        });
+      },
+    );
+
     test('preserves other purposes when changing analytics', () {
       final status = parentConsentStatusFrom(
         data: current()
@@ -160,6 +184,7 @@ void main() {
         'notifications': true,
         'marketing': true,
         'analytics': true,
+        'usageData': false,
       });
       const enabled = ParentConsentStatus(
         required: false,
@@ -173,6 +198,7 @@ void main() {
         'notifications': true,
         'marketing': false,
         'analytics': false,
+        'usageData': false,
       });
     });
 
@@ -217,11 +243,13 @@ void main() {
         'notifications': true,
         'marketing': true,
         'analytics': true,
+        'usageData': false,
       });
       expect(consentPurposesWithNotifications(status: status, enabled: false), {
         'notifications': false,
         'marketing': true,
         'analytics': true,
+        'usageData': false,
       });
     });
   });
@@ -319,6 +347,7 @@ void main() {
         'notifications': true,
         'marketing': false,
         'analytics': true,
+        'usageData': false,
       };
 
       await service.record(purposes: purposes);

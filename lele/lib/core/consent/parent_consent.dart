@@ -19,10 +19,14 @@ const consentOrigin = 'parent_app';
 /// Optional purposes are recorded, not inferred. The current checkbox covers
 /// the base child-data consent only, so every optional purpose stays false
 /// until the app asks for it explicitly (PR14/PR13).
+///
+/// `analytics` is the device crash-report choice; `usageData` is the separate
+/// choice for usage events recorded by the server (ADR 0028).
 const currentConsentPurposes = <String, bool>{
   'notifications': false,
   'marketing': false,
   'analytics': false,
+  'usageData': false,
 };
 
 /// What the signed-in parent still needs to do before child data can be
@@ -45,29 +49,31 @@ class ParentConsentStatus {
   final String requiredVersion;
   final Map<String, bool> purposes;
 
-  /// Optional crash reporting/analytics is allowed only by a current record
+  bool _allows(String purpose) =>
+      !required && parentConsentPurposesFrom(purposes)?[purpose] == true;
+
+  /// Optional crash reporting is allowed only by a current record
   /// that explicitly opted in. A missing, malformed or outdated record is off.
-  bool get analyticsAllowed =>
-      !required &&
-      purposes.length == currentConsentPurposes.length &&
-      purposes['analytics'] == true;
+  bool get analyticsAllowed => _allows('analytics');
+
+  /// Optional usage events. The server checks the same flag before recording.
+  bool get usageDataAllowed => _allows('usageData');
 
   /// Optional reminders/notifications are allowed only by a current record
   /// that explicitly opted in. The server rechecks the same flag before send.
-  bool get notificationsAllowed =>
-      !required &&
-      purposes.length == currentConsentPurposes.length &&
-      purposes['notifications'] == true;
+  bool get notificationsAllowed => _allows('notifications');
 }
 
 /// Parses the server-owned purposes map, rejecting missing, extra or non-bool
-/// entries so the client matches the backend's strict validation.
+/// entries so the client matches the backend's strict validation. Records from
+/// before `usageData` omit it: the parent was never asked, so it reads false.
 Map<String, bool>? parentConsentPurposesFrom(Object? value) {
   if (value is! Map) return null;
-  if (value.length != currentConsentPurposes.length) return null;
+  final complete = <Object?, Object?>{'usageData': false, ...value};
+  if (complete.length != currentConsentPurposes.length) return null;
   final purposes = <String, bool>{};
   for (final key in currentConsentPurposes.keys) {
-    final entry = value[key];
+    final entry = complete[key];
     if (entry is! bool) return null;
     purposes[key] = entry;
   }
@@ -113,6 +119,16 @@ Map<String, bool> consentPurposesWithAnalytics({
   purposes['analytics'] = enabled;
   return purposes;
 }
+
+/// Builds the full purposes payload for the usage-data choice, preserving
+/// every other purpose from the current record.
+Map<String, bool> consentPurposesWithUsageData({
+  required ParentConsentStatus status,
+  required bool enabled,
+}) => {
+  ...(parentConsentPurposesFrom(status.purposes) ?? currentConsentPurposes),
+  'usageData': enabled,
+};
 
 /// Builds the full purposes payload for reminder opt-in/out, preserving every
 /// other purpose from the current record and changing only notifications.
@@ -282,6 +298,12 @@ final parentConsentServiceProvider = Provider<ParentConsentService>((ref) {
     },
   );
 });
+
+/// Usage events are recorded by the server, so local demo mode has none and the
+/// choice is hidden there. Unlike crash reports, they also exist on the web.
+final usageDataSupportedProvider = Provider<bool>(
+  (ref) => AppConfig.useFirebase,
+);
 
 /// Whether the signed-in parent must accept the current terms before the app
 /// lets them create a child or record learning progress.
