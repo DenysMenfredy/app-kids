@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { redactChildIdentifiers } from "./log_sanitizer";
+import { redactChildIdentifiers, redactOperationalLog } from "./log_sanitizer";
 
 describe("redactChildIdentifiers", () => {
   it("removes child identifiers recursively but preserves useful metrics", () => {
@@ -28,5 +28,29 @@ describe("redactChildIdentifiers", () => {
       timestamp,
       count: 2,
     });
+  });
+});
+
+describe("redactOperationalLog", () => {
+  it("also removes learning results, which need the parent's opt-in", () => {
+    assert.deepEqual(
+      redactOperationalLog({
+        uid: "parent",
+        childId: "child-secret",
+        lessonId: "lesson_001",
+        awarded: true,
+        score: 90,
+        streak: 4,
+        durationSeconds: 120,
+        moduleNumber: 2,
+        nested: [{ requested_module_number: 3, freeTierCapped: true, attempts: 1 }],
+      }),
+      {
+        uid: "parent",
+        lessonId: "lesson_001",
+        awarded: true,
+        nested: [{ attempts: 1 }],
+      },
+    );
   });
 });

@@ -45,6 +45,11 @@ export policy) remains open with the placeholder version
    deny client writes. No new field or collection is introduced. No event is
    emitted for users who only accepted the base child-data terms when
    `analytics` is false (the current app default until the client opts in).
+5. Operational logs (`log`/`logError`) are written without this opt-in, so they
+   never carry learning results: score, streak, duration, placement module or
+   free-tier cap. `redactOperationalLog` drops those keys together with the
+   child identifiers (amended 2026-12-29; `lesson_completed` and
+   `assessment_completed` used to log them next to the parent UID).
 
 ## Consequences and remaining gates
 

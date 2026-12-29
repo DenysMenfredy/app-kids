@@ -134,10 +134,6 @@ export const submitAssessment = onCall(
       uid,
       childId,
       assessmentId,
-      score,
-      moduleNumber: placement.moduleNumber,
-      requestedModuleNumber: tier.requestedModuleNumber,
-      freeTierCapped: tier.freeTierCapped,
     });
 
     return {
