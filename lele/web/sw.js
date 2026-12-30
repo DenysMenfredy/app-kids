@@ -73,6 +73,16 @@ const SHELL_ASSETS = [
 const STATIC_EXTENSIONS =
   /\.(?:js|css|json|png|jpe?g|webp|svg|ico|ttf|otf|woff2?|wasm|frag|bin|symbols)$/i;
 
+// Static public pages. They are documents of their own: caching one as the
+// app shell would open the legal text instead of the app when offline.
+const STATIC_PAGES = ['termos', 'privacidade', 'excluir-conta'].map(
+  (path) => new URL(scopeUrl(path)).pathname,
+);
+
+function isStaticPage(pathname) {
+  return STATIC_PAGES.includes(pathname.replace(/\/(?:index\.html)?$/, ''));
+}
+
 function isFirebaseReserved(pathname) {
   // Firebase Hosting reserves /__/* for Auth handlers, App Check and other
   // Firebase-managed endpoints. Never cache or intercept them.
@@ -162,6 +172,14 @@ async function fallbackNavigation() {
   );
 }
 
+async function staticPageNavigation(request) {
+  try {
+    return await fetch(request);
+  } catch (_) {
+    return (await caches.match(OFFLINE_URL)) || Response.error();
+  }
+}
+
 async function networkFirstNavigation(request) {
   const cache = await caches.open(SHELL_CACHE);
   try {
@@ -204,7 +222,11 @@ self.addEventListener('fetch', (event) => {
   if (request.headers.has('range')) return;
 
   if (request.mode === 'navigate') {
-    event.respondWith(networkFirstNavigation(request));
+    event.respondWith(
+      isStaticPage(url.pathname)
+        ? staticPageNavigation(request)
+        : networkFirstNavigation(request),
+    );
     return;
   }
   if (isSameOriginStaticAsset(url)) {

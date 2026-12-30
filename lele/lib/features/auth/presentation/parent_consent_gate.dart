@@ -7,6 +7,9 @@ import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/lele_button.dart';
+import '../../legal/domain/legal_document.dart';
+import '../../legal/presentation/legal_document_screen.dart';
+import '../../legal/presentation/legal_links.dart';
 import '../application/auth_controller.dart';
 
 /// Blocks the authenticated app until the parent accepts the current terms.
@@ -119,6 +122,7 @@ class _ParentConsentDialogState extends ConsumerState<_ParentConsentDialog> {
               height: 1.4,
             ),
           ),
+          const LegalLinks(),
           if (_error != null) ...[
             const SizedBox(height: AppSpacing.sm),
             Text(
@@ -169,10 +173,20 @@ class _ParentConsentScreenState extends ConsumerState<ParentConsentScreen> {
     }
   }
 
+  /// This screen covers the router, so a document opens in its place.
+  LegalDocument? _reading;
+
   Future<void> _signOut() => ref.read(authControllerProvider).signOut();
 
   @override
   Widget build(BuildContext context) {
+    final reading = _reading;
+    if (reading != null) {
+      return LegalDocumentScreen(
+        document: reading,
+        onClose: () => setState(() => _reading = null),
+      );
+    }
     return Scaffold(
       backgroundColor: AppColors.cream,
       body: SafeArea(
@@ -227,6 +241,9 @@ class _ParentConsentScreenState extends ConsumerState<ParentConsentScreen> {
                         height: 1.4,
                       ),
                     ),
+                  ),
+                  LegalLinks(
+                    onOpen: (document) => setState(() => _reading = document),
                   ),
                   if (_error != null) ...[
                     const SizedBox(height: AppSpacing.md),

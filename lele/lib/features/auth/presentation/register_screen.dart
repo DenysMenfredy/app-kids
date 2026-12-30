@@ -12,6 +12,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/lele_button.dart';
 import '../../../core/widgets/lele_pressable.dart';
 import '../../../core/widgets/lele_text_field.dart';
+import '../../legal/presentation/legal_links.dart';
 import '../application/auth_controller.dart';
 import '../domain/auth_failure.dart';
 import '../domain/credentials.dart';
@@ -233,6 +234,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               ),
               const SizedBox(height: AppSpacing.xl),
               const _LgpdNotice(),
+              const LegalLinks(),
               const SizedBox(height: AppSpacing.xl),
               LeleButton(
                 label: _busy ? 'Criando conta...' : 'Criar conta',

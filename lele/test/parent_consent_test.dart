@@ -416,8 +416,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Precisamos do seu aceite'), findsOneWidget);
-    expect(find.textContaining('Termos de Uso'), findsOneWidget);
+    expect(find.textContaining('Aceito os Termos de Uso'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Aceitar e continuar'));
     await tester.tap(find.text('Aceitar e continuar'));
     await tester.pumpAndSettle();
 

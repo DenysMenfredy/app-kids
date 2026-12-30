@@ -1,0 +1,194 @@
+/* Public legal pages (termos, privacidade, excluir-conta). No script needed. */
+@font-face {
+  font-family: "Baloo 2";
+  font-weight: 700;
+  font-display: swap;
+  src: url("/assets/assets/fonts/Baloo2-Bold.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: Nunito;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/assets/assets/fonts/Nunito-Regular.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: Nunito;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/assets/assets/fonts/Nunito-Bold.ttf") format("truetype");
+}
+
+:root {
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #FDF6EC;
+  color: #43302B;
+  font: 400 17px/1.6 Nunito, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  overflow-wrap: break-word;
+}
+
+.legal-header,
+.legal-main,
+.legal-footer {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.legal-header {
+  padding-top: 24px;
+}
+
+.legal-header a,
+h1,
+h2,
+h3 {
+  font-family: "Baloo 2", Nunito, system-ui, sans-serif;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.legal-header a {
+  color: #B8400E;
+  font-size: 24px;
+  text-decoration: none;
+}
+
+h1 {
+  margin: 24px 0 8px;
+  font-size: 32px;
+}
+
+h2 {
+  margin: 36px 0 8px;
+  font-size: 24px;
+}
+
+h3 {
+  margin: 24px 0 8px;
+  font-size: 19px;
+}
+
+p,
+ul,
+blockquote {
+  margin: 0 0 16px;
+}
+
+ul {
+  padding-left: 22px;
+}
+
+li {
+  margin-bottom: 6px;
+}
+
+a {
+  color: #B8400E;
+}
+
+a:focus-visible,
+.legal-table:focus-visible {
+  outline: 3px solid #43302B;
+  outline-offset: 2px;
+}
+
+mark {
+  background: #FFD96E;
+  color: inherit;
+}
+
+blockquote {
+  padding: 16px 20px;
+  border-radius: 18px;
+  background: #F3EADB;
+}
+
+.legal-draft {
+  margin: 20px 0 0;
+  padding: 14px 18px;
+  border-radius: 18px;
+  background: #FFD96E;
+  font-weight: 700;
+}
+
+.legal-table {
+  margin: 0 0 20px;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+th,
+td {
+  padding: 10px 14px 10px 0;
+  border-bottom: 1px solid #E5D8C2;
+  text-align: left;
+  vertical-align: top;
+}
+
+.legal-footer {
+  margin-top: 40px;
+  padding-bottom: 48px;
+}
+
+.legal-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  padding-top: 16px;
+  border-top: 1px solid #E5D8C2;
+}
+
+.legal-footer a {
+  padding: 10px 0;
+}
+
+/* Three columns do not fit a phone: each row becomes a block. */
+@media (max-width: 560px) {
+  thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  tr,
+  td {
+    display: block;
+  }
+
+  tr {
+    padding: 12px 0;
+    border-bottom: 1px solid #E5D8C2;
+  }
+
+  td {
+    padding: 2px 0;
+    border: 0;
+  }
+
+  td[data-label]::before {
+    content: attr(data-label) ": ";
+    color: #75664F;
+  }
+
+  td:first-child {
+    font-weight: 700;
+  }
+}
