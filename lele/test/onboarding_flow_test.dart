@@ -121,6 +121,19 @@ void main() {
     await tester.enterText(registerFields.at(0), 'Camila');
     await tester.enterText(registerFields.at(1), 'camila@example.com');
     await tester.enterText(registerFields.at(2), 'segredo123');
+
+    // Nothing is created until the parent ticks the box themselves.
+    final terms = find.byType(CheckboxListTile);
+    expect(tester.widget<CheckboxListTile>(terms).value, isFalse);
+    await tester.ensureVisible(find.widgetWithText(LeleButton, 'Criar conta'));
+    await tester.tap(find.widgetWithText(LeleButton, 'Criar conta'));
+    await tester.pumpAndSettle();
+    expect(find.text('Marque esta opção para criar a conta.'), findsOneWidget);
+    await tester.ensureVisible(terms);
+    await tester.tap(terms);
+    await tester.pumpAndSettle();
+    expect(find.text('Marque esta opção para criar a conta.'), findsNothing);
+    await tester.ensureVisible(find.widgetWithText(LeleButton, 'Criar conta'));
     await tester.tap(find.widgetWithText(LeleButton, 'Criar conta'));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();

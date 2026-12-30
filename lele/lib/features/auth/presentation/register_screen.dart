@@ -39,6 +39,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   String? _nameError;
   String? _emailError;
   String? _passwordError;
+  bool _acceptedTerms = false;
+  bool _showTermsError = false;
   bool _obscurePassword = true;
   bool _busy = false;
 
@@ -60,8 +62,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       _nameError = nameError;
       _emailError = emailError;
       _passwordError = passwordError;
+      _showTermsError = !_acceptedTerms;
     });
-    return nameError == null && emailError == null && passwordError == null;
+    return nameError == null &&
+        emailError == null &&
+        passwordError == null &&
+        _acceptedTerms;
   }
 
   void _showFailure(AuthFailure failure) {
@@ -90,6 +96,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     bool appleSignIn = false,
   }) async {
     if (_busy) return;
+    if (!_acceptedTerms) {
+      setState(() => _showTermsError = true);
+      return;
+    }
     setState(() => _busy = true);
     try {
       final outcome = await action();
@@ -118,6 +128,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       }
       switch (outcome) {
         case SignInOutcome.created:
+          await ref.read(authControllerProvider).recordRegistrationConsent();
+          if (!mounted) return;
           context.goNamed(AppRoutes.profileSetup);
         case SignInOutcome.returning:
           context.goNamed(AppRoutes.dashboard);
@@ -233,7 +245,16 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 ),
               ),
               const SizedBox(height: AppSpacing.xl),
-              const _LgpdNotice(),
+              _TermsCheckbox(
+                accepted: _acceptedTerms,
+                showError: _showTermsError,
+                onChanged: _busy
+                    ? null
+                    : (accepted) => setState(() {
+                        _acceptedTerms = accepted;
+                        if (accepted) _showTermsError = false;
+                      }),
+              ),
               const LegalLinks(),
               const SizedBox(height: AppSpacing.xl),
               LeleButton(
@@ -304,40 +325,48 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   }
 }
 
-class _LgpdNotice extends StatelessWidget {
-  const _LgpdNotice();
+/// The parent's acceptance. It starts unticked and nothing creates an account
+/// before it is ticked (ADR 0020).
+class _TermsCheckbox extends StatelessWidget {
+  const _TermsCheckbox({
+    required this.accepted,
+    required this.showError,
+    required this.onChanged,
+  });
+
+  final bool accepted;
+  final bool showError;
+  final ValueChanged<bool>? onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.lg,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.panel,
-        borderRadius: BorderRadius.circular(AppRadius.field),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: AppSpacing.md,
-        children: [
-          Container(
-            width: 20,
-            height: 20,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: AppColors.teal,
-              borderRadius: BorderRadius.circular(AppRadius.bar),
-            ),
-            child: Icon(
-              Icons.check_rounded,
-              size: 14,
-              color: AppColors.onFill(AppColors.teal),
-            ),
+    final onChanged = this.onChanged;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Material(
+          color: AppColors.panel,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.field),
+            side: showError
+                ? const BorderSide(color: AppColors.redDark, width: 2)
+                : BorderSide.none,
           ),
-          Expanded(
-            child: Text(
+          child: CheckboxListTile(
+            value: accepted,
+            onChanged: onChanged == null
+                ? null
+                : (value) => onChanged(value ?? false),
+            controlAffinity: ListTileControlAffinity.leading,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.sm,
+              vertical: AppSpacing.xs,
+            ),
+            activeColor: AppColors.tealDark,
+            checkColor: AppColors.surface,
+            side: const BorderSide(color: AppColors.textMuted, width: 2),
+            title: Text(
               'Aceito os Termos de Uso e a Política de Privacidade. Seus '
               'dados e os do seu filho estão protegidos (LGPD).',
               style: AppTextStyles.bodySmall.copyWith(
@@ -346,8 +375,18 @@ class _LgpdNotice extends StatelessWidget {
               ),
             ),
           ),
+        ),
+        if (showError) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              'Marque esta opção para criar a conta.',
+              style: AppTextStyles.bodySmall.copyWith(color: AppColors.redDark),
+            ),
+          ),
         ],
-      ),
+      ],
     );
   }
 }

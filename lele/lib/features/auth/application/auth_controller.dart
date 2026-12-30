@@ -43,16 +43,20 @@ class AuthController {
   }) async {
     await _repository.signUp(name: name, email: email, password: password);
     _ref.read(sessionProvider.notifier).setParentName(name);
-    // The registration checkbox is the acceptance point. Record it while the
-    // account is fresh; if the call fails, the consent gate before child
-    // creation asks again instead of blocking registration itself.
-    if (AppConfig.useFirebase) {
-      try {
-        await _ref.read(parentConsentServiceProvider).record();
-        _ref.invalidate(parentConsentStatusProvider);
-      } catch (error) {
-        logConsentFailure(error);
-      }
+    await recordRegistrationConsent();
+  }
+
+  /// Records the box the parent ticked to create the account, whichever way
+  /// they created it. Call it only when they did tick it. If the call fails,
+  /// the consent gate before child creation asks again instead of blocking
+  /// registration itself.
+  Future<void> recordRegistrationConsent() async {
+    if (!AppConfig.useFirebase) return;
+    try {
+      await _ref.read(parentConsentServiceProvider).record();
+      _ref.invalidate(parentConsentStatusProvider);
+    } catch (error) {
+      logConsentFailure(error);
     }
   }
 
