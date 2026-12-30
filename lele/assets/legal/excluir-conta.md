@@ -38,4 +38,6 @@ O Google pode levar até 180 dias para remover os dados de login das cópias de 
 
 ## Quer apagar só uma parte dos dados?
 
-Para excluir o perfil de apenas uma criança, ou pedir uma cópia ou correção dos dados sem encerrar a conta, escreva para [e-mail de privacidade].
+Para excluir o perfil de apenas uma criança, entre em **Configurações da conta** e toque em **Excluir perfil** ao lado do nome dela. As respostas, o progresso e os livros em andamento dessa criança também são apagados, e a conta continua.
+
+Para pedir uma cópia dos dados ou outra correção, escreva para [e-mail de privacidade].

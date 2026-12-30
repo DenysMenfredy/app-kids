@@ -18,6 +18,7 @@ import '../../legal/presentation/legal_links.dart';
 import '../application/account_deletion_controller.dart';
 import '../domain/account_deletion.dart';
 import '../domain/store_links.dart';
+import 'child_deletion_section.dart';
 
 class AccountSettingsScreen extends ConsumerStatefulWidget {
   const AccountSettingsScreen({super.key, this.signOutOverride});
@@ -472,6 +473,7 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
             Text('Documentos', style: AppTextStyles.screenTitle),
             const LegalLinks(),
             const SizedBox(height: AppSpacing.xl),
+            const ChildDeletionSection(),
             Text('Excluir conta', style: AppTextStyles.screenTitle),
             const SizedBox(height: AppSpacing.md),
             Text(

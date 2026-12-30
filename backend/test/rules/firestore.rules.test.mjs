@@ -139,6 +139,14 @@ describe("server-owned per-child daily missions", () => {
     await assertFails(asParent().doc(path).get());
   });
 
+  it("denies the server-only child-deletion queue to every client", async () => {
+    const path = `childDeletionJobs/${PARENT}_child_1`;
+    await asAdmin((ctx) => ctx.firestore().doc(path).set({ uid: PARENT, childIds: ["child_1"] }));
+    await assertFails(asParent().doc(path).get());
+    await assertFails(asParent().doc(path).set({ uid: PARENT, childIds: ["child_2"] }));
+    await assertFails(asParent().doc(path).delete());
+  });
+
   it("denies the server-only reminder due queue to every client", async () => {
     const path = "scheduledNotifications/daily_reminder_parent_uid_2026-12-19";
     await asAdmin((ctx) => ctx.firestore().doc(path).set({

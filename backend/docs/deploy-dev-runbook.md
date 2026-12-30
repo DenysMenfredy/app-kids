@@ -157,8 +157,8 @@ gcloud beta services identity create --service=eventarc.googleapis.com --project
 ```
 
 Cloud Run's default **Total CPU allocation** quota is 20 vCPU per project per
-region. The backend has 24 second-generation functions and `index.ts` sets
-`cpu: 0.5` for each (12 vCPU total); do not raise it back to 1 vCPU without a
+region. The backend has 25 second-generation functions and `index.ts` sets
+`cpu: 0.5` for each (12.5 vCPU total); do not raise it back to 1 vCPU without a
 quota increase or removing functions, otherwise the first deploy fails with
 `Quota exceeded for total allowable CPU per project per region`.
 

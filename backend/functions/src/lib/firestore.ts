@@ -7,6 +7,10 @@ export const paths = {
   parentConsent: (uid: string) => `users/${uid}/consent/current`,
   /** Server-owned account-deletion tombstone (ADR 0022). */
   accountDeletion: (uid: string) => `users/${uid}/deletion/current`,
+  /** Server-only queue of single-child deletions (ADR 0031). */
+  childDeletionJobs: "childDeletionJobs",
+  /** Server-owned legacy-child mapping (ADR 0024). */
+  primaryChildMigration: (uid: string) => `users/${uid}/migrations/primaryChild`,
   children: (uid: string) => `users/${uid}/children`,
   dailyMissions: (uid: string, childId: string) =>
     `users/${uid}/children/${childId}/dailyMissions`,

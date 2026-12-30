@@ -75,6 +75,7 @@ describe("deletion worker claim policy", () => {
 
   it("covers top-level notification records but not the financial mappings", () => {
     assert.deepEqual([...DELETION_TOP_LEVEL_UID_COLLECTIONS].sort(), [
+      "childDeletionJobs",
       "notificationInstallations",
       "notificationTokens",
       "scheduledNotifications",
