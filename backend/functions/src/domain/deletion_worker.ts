@@ -40,6 +40,7 @@ export const DELETION_TOP_LEVEL_UID_COLLECTIONS = [
   "scheduledNotifications",
   "notificationTokens",
   "notificationInstallations",
+  "childDeletionJobs",
 ] as const;
 
 export const DELETION_PRESERVED_USER_COLLECTIONS = [

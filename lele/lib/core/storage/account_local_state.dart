@@ -24,3 +24,16 @@ Future<void> clearAccountLocalState(SharedPreferences prefs, String uid) async {
   await prefs.remove('notifications.installation');
   await prefs.remove('notifications.secret');
 }
+
+/// Removes what this device cached about one child of [uid]: an unfinished
+/// lesson and the page of each book. Siblings and other parents are untouched.
+Future<void> clearChildLocalState(
+  SharedPreferences prefs,
+  String uid,
+  String childId,
+) async {
+  await prefs.remove('lesson.pending.v1.$uid.$childId');
+  for (final key in prefs.getKeys().toList()) {
+    if (key.startsWith('books.$uid.$childId.')) await prefs.remove(key);
+  }
+}

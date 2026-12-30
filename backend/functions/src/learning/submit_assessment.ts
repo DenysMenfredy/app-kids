@@ -101,7 +101,9 @@ export const submitAssessment = onCall(
     const batch = db().batch();
     // Only fields the child schema allows, so the parent can still edit the
     // profile from the app afterwards.
-    batch.set(
+    // `update` fails if the profile was deleted meanwhile; a merge would bring
+    // it back.
+    batch.update(
       childRef,
       {
         learningLevel: placement.learningLevel,
@@ -109,7 +111,6 @@ export const submitAssessment = onCall(
         currentLessonId: placement.firstLessonId,
         updatedAt: FieldValue.serverTimestamp(),
       },
-      { merge: true },
     );
     batch.set(db().collection(paths.assessmentResults(uid)).doc(childId), {
       assessmentId,
@@ -122,7 +123,14 @@ export const submitAssessment = onCall(
       freeTierCapped: tier.freeTierCapped,
       completedAt: FieldValue.serverTimestamp(),
     });
-    await batch.commit();
+    try {
+      await batch.commit();
+    } catch (error) {
+      if ((error as { code?: unknown }).code === 5) {
+        throw new HttpsError("not-found", "Perfil da criança não encontrado.");
+      }
+      throw error;
+    }
 
     await trackServerEvent("assessment_completed", uid, {
       assessmentId,

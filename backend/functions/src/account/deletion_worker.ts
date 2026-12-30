@@ -15,6 +15,7 @@ import {
 } from "../domain/deletion_worker";
 import { db, paths } from "../lib/firestore";
 import { log, logError } from "../lib/logger";
+import { runChildDeletionSweep } from "./delete_child_profile";
 
 export type DeletionProcessResult = "completed" | "failed" | "skipped" | "invalid";
 
@@ -234,5 +235,6 @@ export const processAccountDeletions = onSchedule(
   },
   async () => {
     await runDeletionSweep();
+    await runChildDeletionSweep();
   },
 );

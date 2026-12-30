@@ -20,6 +20,7 @@
     "test:backup-restore:drill": "node scripts/backup_restore_smoke.mjs",
     "alerts:check": "node scripts/alert_catalog.mjs",
     "test:deletion:smoke": "node scripts/deletion_worker_smoke.mjs",
+    "test:child-deletion:smoke": "node scripts/child_deletion_smoke.mjs",
     "test:isolation:smoke": "node scripts/isolation_smoke.mjs",
     "test:primary-migration:smoke": "node scripts/primary_migration_smoke.mjs",
     "migrate:primary": "node scripts/migrate_primary_children.mjs",

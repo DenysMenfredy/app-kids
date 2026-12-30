@@ -126,7 +126,7 @@ Você, em seu nome e em nome da criança, pode pedir:
 - retirada do consentimento;
 - revisão de decisões automatizadas.
 
-Nome, idade e avatar da criança podem ser corrigidos no app. Para os demais pedidos, inclusive uma cópia dos dados ou a exclusão do perfil de apenas uma criança, escreva para [e-mail de privacidade]. É gratuito, e a declaração completa sobre os seus dados sai em até 15 dias. Podemos pedir uma confirmação de identidade.
+Nome, idade e avatar da criança podem ser corrigidos no app. O perfil de apenas uma criança pode ser excluído em **Configurações da conta**, sem encerrar a conta. Para os demais pedidos, inclusive uma cópia dos dados, escreva para [e-mail de privacidade]. É gratuito, e a declaração completa sobre os seus dados sai em até 15 dias. Podemos pedir uma confirmação de identidade.
 
 Você também pode reclamar à Agência Nacional de Proteção de Dados (ANPD) e aos órgãos de defesa do consumidor.
 
