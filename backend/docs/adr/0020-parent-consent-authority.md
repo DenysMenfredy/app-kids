@@ -81,3 +81,17 @@ parent, and checked again before every path that creates child data.
   consent history/audit export, analytics/crash collection and the
   parent-facing explanation remain D07 or later tasks. This ADR records
   authority and the fail-closed boundary only.
+
+## Amendment (2026-12-29): the parent ticks the box
+
+The sign-up screen drew a ticked box that could not be changed, and creating
+the account recorded the consent. A drawing is not an act by the parent, so:
+
+- The box is a real control and starts unticked. E-mail, Google and Apple
+  sign-up from that screen do nothing until it is ticked.
+- The ticked box is recorded for every way of creating the account. Before,
+  only e-mail did; Google and Apple parents were asked again by the gate.
+- A parent whose provider account is created from the login screen has seen no
+  box, so nothing is recorded there and the gate asks.
+- This is app behaviour, not authorization: the server still decides from its
+  own record, and the text and its version do not change here.

@@ -179,6 +179,12 @@ void main() {
   });
 
   group('the sign-up screen offers the same providers', () {
+    Future<void> acceptTerms(WidgetTester tester) async {
+      await tester.ensureVisible(find.byType(CheckboxListTile));
+      await tester.tap(find.byType(CheckboxListTile));
+      await tester.pumpAndSettle();
+    }
+
     testWidgets('and a new account continues into onboarding', (tester) async {
       await pumpLogin(
         tester,
@@ -196,6 +202,16 @@ void main() {
 
       await tester.ensureVisible(button);
       await tapGoogle(tester);
+      expect(
+        find.text('Marque esta opção para criar a conta.'),
+        findsOneWidget,
+        reason: 'Google must not be a way around accepting the terms',
+      );
+      expect(find.byType(RegisterScreen), findsOneWidget);
+
+      await acceptTerms(tester);
+      await tester.ensureVisible(button);
+      await tapGoogle(tester);
       expect(find.text('@profileSetup'), findsOneWidget);
     });
 
@@ -207,6 +223,7 @@ void main() {
         outcome: SignInOutcome.returning,
         home: const RegisterScreen(),
       );
+      await acceptTerms(tester);
       await tester.ensureVisible(find.byType(GoogleSignInButton));
       await tapGoogle(tester);
 
