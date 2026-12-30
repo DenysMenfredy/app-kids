@@ -96,7 +96,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
               const SizedBox(height: AppSpacing.lg),
               if (isWeb) ...[
                 Text(
-                  'A assinatura do Lelê é gerenciada no app para Android, pela Google Play. Este site não realiza compras nem checkout.',
+                  'A assinatura do Letrando é gerenciada no app para Android, pela Google Play. Este site não realiza compras nem checkout.',
                   textAlign: TextAlign.center,
                   style: AppTextStyles.bodySmall,
                 ),
